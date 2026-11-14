@@ -30,3 +30,39 @@ export function formatChangePercent(percent: number): string {
     maximumFractionDigits: 2,
   }).format(percent / 100)
 }
+
+const AMOUNT_SEPARATOR = ','
+const RAW_AMOUNT = /^(\d+)(\.\d*)?$/
+
+// Groups thousands in an amount while it is typed. Decimals stay exactly as
+// entered, so "1234." shows as "1,234." instead of being rounded away.
+export function formatAmountInput(raw: string): string {
+  const match = RAW_AMOUNT.exec(raw)
+  if (!match) return raw
+
+  const [, whole, decimals = ''] = match
+  return `${whole.replace(/\B(?=(\d{3})+(?!\d))/g, AMOUNT_SEPARATOR)}${decimals}`
+}
+
+export function toRawAmount(formatted: string): string {
+  return formatted.split(AMOUNT_SEPARATOR).join('')
+}
+
+// Maps a caret in the formatted amount to the same spot in the raw amount.
+export function toRawAmountCaret(formatted: string, caret: number): number {
+  return toRawAmount(formatted.slice(0, caret)).length
+}
+
+// Maps a caret in the raw amount to the spot right after the same character
+// in the formatted amount.
+export function toFormattedAmountCaret(
+  formatted: string,
+  rawCaret: number,
+): number {
+  let seen = 0
+  for (let index = 0; index < formatted.length; index++) {
+    if (seen === rawCaret) return index
+    if (formatted[index] !== AMOUNT_SEPARATOR) seen++
+  }
+  return formatted.length
+}

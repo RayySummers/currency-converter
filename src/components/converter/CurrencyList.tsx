@@ -1,5 +1,6 @@
 import { memo, useEffect, useRef, type Ref } from "react";
 import type { Currency } from "~/utils/currencies";
+import { formatAmountInput } from "~/utils/format";
 
 interface CurrencyRowProps {
   currency: Currency;
@@ -48,11 +49,11 @@ const CurrencyRow = memo(function CurrencyRow({
         type="text"
         aria-label={`${currency.code} amount`}
         data-currency-code={currency.code}
-        value={value}
+        value={formatAmountInput(value)}
         readOnly
         onClick={(event) => event.stopPropagation()}
         onFocus={() => onSelect(currency.code)}
-        className={`w-36 min-w-0 border-none bg-transparent text-right text-lg font-medium tabular-nums outline-none placeholder:text-muted/60 ${
+        className={`field-sizing-content min-w-36 border-none bg-transparent text-right text-lg font-medium tabular-nums outline-none placeholder:text-muted/60 ${
           isSelected ? "text-accent" : "text-white"
         }`}
         placeholder="0"

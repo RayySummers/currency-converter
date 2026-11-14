@@ -148,6 +148,9 @@ export function getNextCaretAmountInput({
   }
 
   if (/^\d$/.test(input)) {
+    // Like the keypad, a digit replaces a lone zero instead of leading it.
+    if (currentValue === "0") return createCaretAmountInputResult(input, 1);
+
     return replaceSelection(input);
   }
 

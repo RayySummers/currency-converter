@@ -620,6 +620,62 @@ test("deletes at the desktop amount cursor instead of the end", async ({
     .toBe(1);
 });
 
+test("groups thousands in typed and converted amounts", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await gotoConverter(page);
+
+  const eurAmount = page.getByRole("textbox", { name: "EUR amount" });
+  await expect(eurAmount).toHaveValue("1");
+
+  await page.keyboard.press("c");
+  for (const key of ["1", "2", "3", "4", "5", "6", ".", "7"]) {
+    await page.keyboard.press(key);
+  }
+
+  await expect(eurAmount).toHaveValue("123,456.7");
+  await expect(page.getByRole("textbox", { name: "KRW amount" })).toHaveValue(
+    "177,777,648.00",
+  );
+});
+
+test("edits a grouped amount at the cursor across separators", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await gotoConverter(page);
+
+  const eurAmount = page.getByRole("textbox", { name: "EUR amount" });
+  await expect(eurAmount).toHaveValue("1");
+
+  await page.keyboard.press("c");
+  for (const key of ["1", "2", "3", "4", "5"]) {
+    await page.keyboard.press(key);
+  }
+  await expect(eurAmount).toHaveValue("12,345");
+
+  // The caret sits right after the separator, so Backspace removes the "2".
+  await eurAmount.focus();
+  await eurAmount.evaluate((input) => {
+    (input as HTMLInputElement).setSelectionRange(3, 3);
+  });
+  await page.keyboard.press("Backspace");
+
+  await expect(eurAmount).toHaveValue("1,345");
+  await expect
+    .poll(() =>
+      eurAmount.evaluate((input) => (input as HTMLInputElement).selectionStart),
+    )
+    .toBe(1);
+
+  await page.keyboard.press("9");
+  await expect(eurAmount).toHaveValue("19,345");
+  await expect
+    .poll(() =>
+      eurAmount.evaluate((input) => (input as HTMLInputElement).selectionStart),
+    )
+    .toBe(2);
+});
+
 test("floats the keyboard toggle in the bottom key row", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await gotoConverter(page);

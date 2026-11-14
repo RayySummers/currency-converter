@@ -94,4 +94,19 @@ describe("getNextCaretAmountInput", () => {
       selectionEnd: 3,
     });
   });
+
+  it("replaces a lone zero with the typed digit", () => {
+    expect(
+      getNextCaretAmountInput({
+        currentValue: "0",
+        input: "7",
+        selectionStart: 1,
+        selectionEnd: 1,
+      }),
+    ).toEqual({
+      value: "7",
+      selectionStart: 1,
+      selectionEnd: 1,
+    });
+  });
 });

@@ -6,6 +6,12 @@ import {
   createInitialCurrencyValues,
 } from "~/utils/conversion";
 import {
+  formatAmountInput,
+  toFormattedAmountCaret,
+  toRawAmount,
+  toRawAmountCaret,
+} from "~/utils/format";
+import {
   getNextCaretAmountInput,
   getNextKeyboardAmountInput,
 } from "~/utils/keyboardInput";
@@ -154,22 +160,31 @@ export function useAmountEntry({
       const currencyCode = focusedAmountInput.dataset.currencyCode;
       if (!caretInput || !currencyCode) return;
 
+      // The input shows grouped thousands, so edit the raw amount and map
+      // the caret between the two.
+      const shownValue = focusedAmountInput.value;
+      const toRawCaret = (caret: number | null) =>
+        caret === null ? null : toRawAmountCaret(shownValue, caret);
       const nextAmountInput = getNextCaretAmountInput({
-        currentValue: focusedAmountInput.value,
+        currentValue: toRawAmount(shownValue),
         input: caretInput,
-        selectionStart: focusedAmountInput.selectionStart,
-        selectionEnd: focusedAmountInput.selectionEnd,
+        selectionStart: toRawCaret(focusedAmountInput.selectionStart),
+        selectionEnd: toRawCaret(focusedAmountInput.selectionEnd),
       });
       if (!nextAmountInput) return;
 
       event.preventDefault();
       replaceOnNextInputRef.current = false;
       setAmount(currencyCode, nextAmountInput.value);
+      const nextShownValue = formatAmountInput(nextAmountInput.value);
       requestAnimationFrame(() => {
         focusedAmountInput.focus({ preventScroll: true });
         focusedAmountInput.setSelectionRange(
-          nextAmountInput.selectionStart,
-          nextAmountInput.selectionEnd,
+          toFormattedAmountCaret(
+            nextShownValue,
+            nextAmountInput.selectionStart,
+          ),
+          toFormattedAmountCaret(nextShownValue, nextAmountInput.selectionEnd),
         );
       });
     };
