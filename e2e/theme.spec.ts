@@ -16,7 +16,7 @@ async function gotoConverter(page: Page) {
   await page.goto("./");
   await expect(page.getByText(/^Updated /)).toBeVisible();
   await expect(page.getByRole("textbox", { name: "EUR amount" })).toHaveValue(
-    "1",
+    "1\u2009",
   );
 }
 

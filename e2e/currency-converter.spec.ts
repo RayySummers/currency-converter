@@ -113,7 +113,7 @@ test.describe("touch tablet layout", () => {
 
     await page.getByRole("button", { name: "2", exact: true }).click();
     await page.getByRole("button", { name: "5", exact: true }).click();
-    await expect(gbpAmount).toHaveValue("25");
+    await expect(gbpAmount).toHaveValue("25\u2009");
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= window.innerWidth,
@@ -192,14 +192,14 @@ test("renders the PWA converter and accepts keypad input in Chromium", async ({
   ).toBeVisible();
 
   const eurAmount = page.locator("input").nth(3);
-  await expect(eurAmount).toHaveValue("1");
+  await expect(eurAmount).toHaveValue("1\u2009");
 
   await page.getByRole("button", { name: "Clear amount" }).click();
   await page.getByRole("button", { name: "1" }).click();
   await page.getByRole("button", { name: "2" }).click();
   await page.getByRole("button", { name: "3" }).click();
 
-  await expect(eurAmount).toHaveValue("123");
+  await expect(eurAmount).toHaveValue("123\u2009");
 });
 
 test("does not report hydration mismatches on first render", async ({
@@ -318,7 +318,7 @@ test("refreshes fresh rates in the background from the refresh button", async ({
 
   releaseRefresh();
   await expect(page.getByRole("textbox", { name: "USD amount" })).toHaveValue(
-    "1.09",
+    "1.09\u2009",
   );
   await expect(refreshButton.locator("svg")).not.toHaveClass(/animate-spin/);
 });
@@ -354,7 +354,7 @@ test.describe("pull to refresh", () => {
     await expect(page.getByText(ratesUpdatedText)).toBeVisible();
     releaseRefresh();
     await expect(page.getByRole("textbox", { name: "USD amount" })).toHaveValue(
-      "1.09",
+      "1.09\u2009",
     );
   });
 
@@ -544,7 +544,7 @@ test("offers clear, delete and swap buttons when the keypad is hidden on desktop
   await gotoConverter(page);
 
   const eurAmount = page.locator("input").nth(3);
-  await expect(eurAmount).toHaveValue("1");
+  await expect(eurAmount).toHaveValue("1\u2009");
   await expect(page.getByLabel("Currency keypad")).toBeHidden();
 
   const actions = page.getByRole("group", { name: "Amount actions" });
@@ -554,13 +554,13 @@ test("offers clear, delete and swap buttons when the keypad is hidden on desktop
   for (const key of ["1", "2", "5"]) {
     await page.keyboard.press(key);
   }
-  await expect(eurAmount).toHaveValue("125");
+  await expect(eurAmount).toHaveValue("125\u2009");
 
   await actions.getByRole("button", { name: "Delete last digit" }).click();
-  await expect(eurAmount).toHaveValue("12");
+  await expect(eurAmount).toHaveValue("12\u2009");
 
   await actions.getByRole("button", { name: "Clear amount" }).click();
-  await expect(eurAmount).toHaveValue("0");
+  await expect(eurAmount).toHaveValue("0\u2009");
 
   await expect(
     actions.getByRole("button", { name: "Swap selected currency" }),
@@ -586,7 +586,7 @@ test("keeps the desktop amount cursor where the input is clicked", async ({
   await gotoConverter(page);
 
   const eurAmount = page.locator("input").nth(3);
-  await expect(eurAmount).toHaveValue("1");
+  await expect(eurAmount).toHaveValue("1\u2009");
 
   await page.keyboard.press("c");
   for (const key of ["1", "2", "3", "4", "5"]) {
@@ -617,13 +617,13 @@ test("deletes at the desktop amount cursor instead of the end", async ({
   await gotoConverter(page);
 
   const eurAmount = page.locator("input").nth(3);
-  await expect(eurAmount).toHaveValue("1");
+  await expect(eurAmount).toHaveValue("1\u2009");
 
   await page.keyboard.press("c");
   for (const key of ["1", "2", "3", ".", "1", "2"]) {
     await page.keyboard.press(key);
   }
-  await expect(eurAmount).toHaveValue("123.12");
+  await expect(eurAmount).toHaveValue("123.12\u2009");
 
   await eurAmount.focus();
   await eurAmount.evaluate((input) => {
@@ -631,7 +631,7 @@ test("deletes at the desktop amount cursor instead of the end", async ({
   });
   await page.keyboard.press("Backspace");
 
-  await expect(eurAmount).toHaveValue("13.12");
+  await expect(eurAmount).toHaveValue("13.12\u2009");
   await expect
     .poll(() =>
       eurAmount.evaluate((input) => (input as HTMLInputElement).selectionStart),
@@ -644,16 +644,16 @@ test("groups thousands in typed and converted amounts", async ({ page }) => {
   await gotoConverter(page);
 
   const eurAmount = page.getByRole("textbox", { name: "EUR amount" });
-  await expect(eurAmount).toHaveValue("1");
+  await expect(eurAmount).toHaveValue("1\u2009");
 
   await page.keyboard.press("c");
   for (const key of ["1", "2", "3", "4", "5", "6", ".", "7"]) {
     await page.keyboard.press(key);
   }
 
-  await expect(eurAmount).toHaveValue("123,456.7");
+  await expect(eurAmount).toHaveValue("123,456.7\u2009");
   await expect(page.getByRole("textbox", { name: "KRW amount" })).toHaveValue(
-    "177,777,648.00",
+    "177,777,648.00\u2009",
   );
 });
 
@@ -664,13 +664,13 @@ test("edits a grouped amount at the cursor across separators", async ({
   await gotoConverter(page);
 
   const eurAmount = page.getByRole("textbox", { name: "EUR amount" });
-  await expect(eurAmount).toHaveValue("1");
+  await expect(eurAmount).toHaveValue("1\u2009");
 
   await page.keyboard.press("c");
   for (const key of ["1", "2", "3", "4", "5"]) {
     await page.keyboard.press(key);
   }
-  await expect(eurAmount).toHaveValue("12,345");
+  await expect(eurAmount).toHaveValue("12,345\u2009");
 
   // The caret sits right after the separator, so Backspace removes the "2".
   await eurAmount.focus();
@@ -679,7 +679,7 @@ test("edits a grouped amount at the cursor across separators", async ({
   });
   await page.keyboard.press("Backspace");
 
-  await expect(eurAmount).toHaveValue("1,345");
+  await expect(eurAmount).toHaveValue("1,345\u2009");
   await expect
     .poll(() =>
       eurAmount.evaluate((input) => (input as HTMLInputElement).selectionStart),
@@ -687,7 +687,7 @@ test("edits a grouped amount at the cursor across separators", async ({
     .toBe(1);
 
   await page.keyboard.press("9");
-  await expect(eurAmount).toHaveValue("19,345");
+  await expect(eurAmount).toHaveValue("19,345\u2009");
   await expect
     .poll(() =>
       eurAmount.evaluate((input) => (input as HTMLInputElement).selectionStart),
@@ -836,10 +836,10 @@ test("adds several currencies without closing the sheet", async ({ page }) => {
   await expect(dialog).toBeHidden();
   // The selected EUR amount converts into the new row.
   await expect(page.getByRole("textbox", { name: "GBP amount" })).toHaveValue(
-    "0.85",
+    "0.85\u2009",
   );
   await expect(page.getByRole("textbox", { name: "EUR amount" })).toHaveValue(
-    "1",
+    "1\u2009",
   );
 });
 
@@ -867,7 +867,7 @@ test("keeps the rates timestamp while rates load for a new currency", async ({
   await expect(page.getByText(ratesUpdatedText)).toBeVisible();
   releaseRates();
   await expect(page.getByRole("textbox", { name: "GBP amount" })).toHaveValue(
-    "0.85",
+    "0.85\u2009",
   );
 });
 
@@ -1122,7 +1122,7 @@ test("accepts physical keyboard amount input", async ({ page }) => {
   await gotoConverter(page);
 
   const eurAmount = page.locator("input").nth(3);
-  await expect(eurAmount).toHaveValue("1");
+  await expect(eurAmount).toHaveValue("1\u2009");
 
   await page.keyboard.press("c");
   await page.keyboard.press("1");
@@ -1132,7 +1132,7 @@ test("accepts physical keyboard amount input", async ({ page }) => {
   await page.keyboard.press(".");
   await page.keyboard.press("4");
 
-  await expect(eurAmount).toHaveValue("12.4");
+  await expect(eurAmount).toHaveValue("12.4\u2009");
 });
 
 test("replaces amount on first physical digit after selecting a currency row", async ({
@@ -1141,12 +1141,12 @@ test("replaces amount on first physical digit after selecting a currency row", a
   await gotoConverter(page);
 
   const usdAmount = page.locator("input").nth(2);
-  await expect(usdAmount).toHaveValue("1.08");
+  await expect(usdAmount).toHaveValue("1.08\u2009");
 
   await page.getByText("USD").click();
   await page.keyboard.press("7");
 
-  await expect(usdAmount).toHaveValue("7");
+  await expect(usdAmount).toHaveValue("7\u2009");
 });
 
 test("restores cached currencies and rates on the next app load", async ({
@@ -1184,7 +1184,7 @@ test("restores cached currencies and rates on the next app load", async ({
   await expect(nextPage.getByText(ratesUpdatedText)).toBeVisible();
   await expect(
     nextPage.getByRole("textbox", { name: "USD amount" }),
-  ).toHaveValue("1.08");
+  ).toHaveValue("1.08\u2009");
   await nextPage.getByRole("button", { name: "Edit currencies" }).click();
   await expect(nextPage.getByRole("button", { name: "Add GBP" })).toBeVisible();
   expect(apiRequests).toEqual([]);

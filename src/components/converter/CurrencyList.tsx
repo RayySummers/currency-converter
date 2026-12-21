@@ -1,6 +1,6 @@
 import { memo, useEffect, useLayoutEffect, useRef, type Ref } from "react";
 import type { Currency } from "~/utils/currencies";
-import { formatAmountInput } from "~/utils/format";
+import { AMOUNT_TRAILING_SPACE, formatAmountInput } from "~/utils/format";
 
 interface CurrencyRowProps {
   currency: Currency;
@@ -82,19 +82,21 @@ const CurrencyRow = memo(function CurrencyRow({
       </span>
       <input
         ref={amountRef}
+        // Trailing thin space gives the glyph ink room: negative tracking pushes
+        // it past the advance, and the input clips at the content edge.
         type="text"
         aria-label={`${currency.code} amount`}
         data-currency-code={currency.code}
-        value={formatAmountInput(value)}
+        value={`${formatAmountInput(value)}${AMOUNT_TRAILING_SPACE}`}
         readOnly
         onClick={(event) => event.stopPropagation()}
         onFocus={() => onSelect(currency.code)}
         className={`field-sizing-content max-w-[58%] min-w-0 border-none bg-transparent text-right tabular-nums outline-none placeholder:opacity-50 motion-safe:transition-[font-size,line-height] motion-safe:duration-400 motion-safe:ease-spring ${
           isSelected
-            ? "pr-[0.055em] text-[48px] leading-none font-extrabold tracking-[-0.055em] text-on-primary-container placeholder:text-on-primary-container"
-            : "pr-[0.035em] text-[24px] leading-tight font-bold tracking-[-0.035em] text-on-surface placeholder:text-on-surface-variant"
+            ? "pr-[0.11em] text-[48px] leading-none font-extrabold tracking-[-0.055em] text-on-primary-container placeholder:text-on-primary-container"
+            : "pr-[0.05em] text-[24px] leading-tight font-bold tracking-[-0.035em] text-on-surface placeholder:text-on-surface-variant"
         }`}
-        placeholder="0"
+        placeholder={`0${AMOUNT_TRAILING_SPACE}`}
         inputMode="none"
       />
     </li>

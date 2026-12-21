@@ -48,7 +48,7 @@ test("converts a currency added while offline from cached rates", async ({
   await page.getByRole("button", { name: "Done" }).click();
 
   await expect(page.getByRole("textbox", { name: "GBP amount" })).toHaveValue(
-    "0.85",
+    "0.85\u2009",
   );
   await expect(page.getByText(/^Updated /)).toBeVisible();
   // One request covers every currency, so editing the list needs no network.

@@ -32,6 +32,10 @@ export function formatChangePercent(percent: number): string {
 }
 
 const AMOUNT_SEPARATOR = ','
+// Display-only suffix on the amount inputs: the negative letter-spacing makes
+// the last glyph overhang its advance, and the input clips at the content
+// edge. A trailing thin space (U+2009) gives the ink room again.
+export const AMOUNT_TRAILING_SPACE = '\u2009'
 const RAW_AMOUNT = /^(\d+)(\.\d*)?$/
 
 // Groups thousands in an amount while it is typed. Decimals stay exactly as
@@ -45,7 +49,11 @@ export function formatAmountInput(raw: string): string {
 }
 
 export function toRawAmount(formatted: string): string {
-  return formatted.split(AMOUNT_SEPARATOR).join('')
+  return formatted
+    .split(AMOUNT_SEPARATOR)
+    .join('')
+    .split(AMOUNT_TRAILING_SPACE)
+    .join('')
 }
 
 // Maps a caret in the formatted amount to the same spot in the raw amount.

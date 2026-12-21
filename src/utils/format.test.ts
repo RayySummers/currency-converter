@@ -62,6 +62,10 @@ describe("toRawAmount", () => {
     expect(toRawAmount("1,234,567.89")).toBe("1234567.89");
     expect(toRawAmount("")).toBe("");
   });
+
+  it("ignores the trailing display thin space", () => {
+    expect(toRawAmount("1,234,567.89\u2009")).toBe("1234567.89");
+  });
 });
 
 describe("toRawAmountCaret", () => {

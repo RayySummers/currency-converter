@@ -187,7 +187,7 @@ test("keeps amount keys away from the converter while open", async ({
   await mockRateHistory(page);
   await gotoConverter(page);
   const eurAmount = page.getByRole("textbox", { name: "EUR amount" });
-  await expect(eurAmount).toHaveValue("1");
+  await expect(eurAmount).toHaveValue("1\u2009");
 
   const historyButton = page.getByRole("button", {
     name: "Charts",
@@ -202,7 +202,7 @@ test("keeps amount keys away from the converter while open", async ({
 
   await expect(dialog).toBeHidden();
   await expect(historyButton).toBeFocused();
-  await expect(eurAmount).toHaveValue("1");
+  await expect(eurAmount).toHaveValue("1\u2009");
 });
 
 test("preloads the chart and every active currency's history in the background", async ({
