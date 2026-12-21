@@ -42,7 +42,7 @@ export const ConverterHeader = memo(function ConverterHeader({
           type="button"
           title="Rate history"
           onClick={onOpenHistory}
-          className="state-layer m3-expressive-transition inline-flex h-10 shrink-0 items-center gap-1.5 overflow-hidden rounded-full bg-secondary-container px-4 text-sm font-bold text-on-secondary-container hover:rounded-[14px]"
+          className="state-layer m3-expressive-transition inline-flex h-10 shrink-0 items-center gap-1.5 overflow-hidden rounded-full bg-secondary-container px-4 text-sm font-bold text-on-secondary-container motion-safe:hover:rounded-[14px]"
         >
           <ChartNoAxesCombined size={17} strokeWidth={2.25} />
           Charts
@@ -59,12 +59,14 @@ export const ConverterHeader = memo(function ConverterHeader({
               title="Refresh exchange rates"
               disabled={isRefreshing}
               onClick={onRefresh}
-              className="state-layer pointer-events-auto absolute top-1/2 left-full ml-1 inline-flex size-9 -translate-y-1/2 items-center justify-center overflow-hidden rounded-full text-primary transition-transform duration-200 ease-expressive hover:bg-surface-container-high disabled:cursor-wait disabled:opacity-50"
+              className="state-layer pointer-events-auto absolute top-1/2 left-full ml-1 inline-flex size-9 -translate-y-1/2 items-center justify-center overflow-hidden rounded-full text-primary motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-sheet hover:bg-surface-container-high disabled:cursor-wait disabled:opacity-50"
             >
               <RefreshCw
                 size={16}
                 strokeWidth={2.25}
-                className={isRefreshing ? "animate-spin text-primary" : undefined}
+                className={
+                  isRefreshing ? "motion-safe:animate-spin text-primary" : undefined
+                }
               />
             </button>
           </div>
@@ -75,7 +77,7 @@ export const ConverterHeader = memo(function ConverterHeader({
           type="button"
           aria-label="Edit currencies"
           onClick={onEdit}
-          className="state-layer m3-expressive-transition inline-flex h-10 shrink-0 items-center gap-1.5 overflow-hidden rounded-full bg-primary-container px-4 text-sm font-bold text-on-primary-container hover:rounded-[14px]"
+          className="state-layer m3-expressive-transition inline-flex h-10 shrink-0 items-center gap-1.5 overflow-hidden rounded-full bg-primary-container px-4 text-sm font-bold text-on-primary-container motion-safe:hover:rounded-[14px]"
         >
           <SlidersHorizontal size={16} strokeWidth={2.25} />
           Edit

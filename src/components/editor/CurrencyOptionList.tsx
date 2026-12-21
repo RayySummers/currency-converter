@@ -33,7 +33,7 @@ export const CurrencyOptionList = memo(function CurrencyOptionList({
               type="button"
               aria-label={`Add ${currency.code}`}
               onClick={() => onAdd(currency.code)}
-              className="state-layer m3-expressive-transition flex h-[68px] w-full items-center gap-3 overflow-hidden rounded-[22px] bg-surface-container px-3 text-left hover:bg-surface-container-high active:rounded-[16px]"
+              className="state-layer m3-expressive-transition flex h-[68px] w-full items-center gap-3 overflow-hidden rounded-[22px] bg-surface-container px-3 text-left hover:bg-surface-container-high motion-safe:active:rounded-[16px]"
             >
               <CurrencyLabel currency={currency} />
               {currency.symbol ? (

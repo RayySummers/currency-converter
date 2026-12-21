@@ -47,7 +47,7 @@ const KEY_TONES = {
 };
 
 const KEY_BASE =
-  "state-layer m3-expressive-transition flex h-[52px] items-center justify-center overflow-hidden rounded-[20px] font-bold active:scale-[0.94] active:rounded-full";
+  "state-layer flex h-[52px] items-center justify-center overflow-hidden rounded-[20px] font-bold motion-safe:transition-[border-radius,transform] motion-safe:duration-200 motion-safe:active:scale-[0.96] motion-safe:active:rounded-full";
 
 // Shared by the keys and the toggle overlay so both grids line up exactly.
 const KEYPAD_PADDING =
@@ -79,7 +79,7 @@ export const Keypad = memo(function Keypad({ onInput }: KeypadProps) {
         data-keypad-keys=""
         aria-hidden={isCollapsed}
         inert={isCollapsed}
-        className={`grid motion-safe:transition-[grid-template-rows,opacity] motion-safe:duration-400 motion-safe:ease-expressive ${
+        className={`grid motion-safe:transition-[grid-template-rows,opacity] motion-safe:duration-300 motion-safe:ease-sheet ${
           isCollapsed ? "grid-rows-[0fr] opacity-0" : "grid-rows-[1fr]"
         }`}
       >
@@ -120,7 +120,7 @@ export const Keypad = memo(function Keypad({ onInput }: KeypadProps) {
           >
             <ChevronDown
               size={20}
-              className={`motion-safe:transition-transform motion-safe:duration-400 motion-safe:ease-expressive ${
+              className={`motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-sheet ${
                 isCollapsed ? "rotate-180" : ""
               }`}
             />

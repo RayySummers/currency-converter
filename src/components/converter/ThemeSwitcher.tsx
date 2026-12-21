@@ -32,7 +32,7 @@ export function ThemeSwitcher() {
             aria-pressed={isSelected}
             title={`${label} theme`}
             onClick={() => setPreference(value)}
-            className={`state-layer flex size-8 items-center justify-center overflow-hidden rounded-full transition-[background-color,color,transform] duration-200 ease-expressive focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary active:scale-90 ${
+            className={`state-layer flex size-8 items-center justify-center overflow-hidden rounded-full motion-safe:transition-[background-color,color,transform] motion-safe:duration-200 motion-safe:ease-sheet focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-safe:active:scale-90 ${
               isSelected
                 ? "bg-primary-container text-on-primary-container shadow-sm"
                 : "text-on-surface-variant hover:text-on-surface"

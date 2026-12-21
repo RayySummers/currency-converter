@@ -149,7 +149,7 @@ export function RateHistorySheet({
             aria-label="Swap currencies"
             title="Swap currencies"
             onClick={swap}
-            className="state-layer m3-expressive-transition inline-flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-secondary-container text-on-secondary-container active:rounded-[16px]"
+            className="state-layer m3-expressive-transition inline-flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-secondary-container text-on-secondary-container motion-safe:active:rounded-[16px]"
           >
             <ArrowLeftRight size={16} />
           </button>

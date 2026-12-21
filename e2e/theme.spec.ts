@@ -105,13 +105,16 @@ test("persists an explicit choice and only reacts to the OS in System mode", asy
   await expectResolvedTheme(page, "light");
 });
 
-test("uses distinct semantic palettes and captures both M3 Expressive themes", async ({
+test("uses distinct semantic palettes and captures both merged themes", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 430, height: 932 });
   await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
   await gotoConverter(page);
   mkdirSync(path.resolve("screenshots"), { recursive: true });
+  const canvas = page.locator(".m3-canvas");
+  const ambientBackground = () =>
+    canvas.evaluate((element) => getComputedStyle(element).backgroundImage);
 
   await page.getByRole("button", { name: "Light theme" }).click();
   await expectResolvedTheme(page, "light");
@@ -120,11 +123,15 @@ test("uses distinct semantic palettes and captures both M3 Expressive themes", a
       .getPropertyValue("--m3-primary")
       .trim(),
   );
+  const lightBackground = await ambientBackground();
+  expect(lightBackground).toContain("95% 55% at 0% 0%");
+  expect(lightBackground).toContain("80% 50% at 100% 100%");
+  await expect(canvas).toHaveCSS("height", "932px");
   await expect(page.getByRole("textbox", { name: "EUR amount" })).toHaveCSS(
     "font-size",
     "48px",
   );
-  await page.screenshot({ path: path.resolve("screenshots/light.png") });
+  await page.screenshot({ path: path.resolve("screenshots/merged-light.png") });
 
   await page.getByRole("button", { name: "Dark theme" }).click();
   await expectResolvedTheme(page, "dark");
@@ -134,5 +141,6 @@ test("uses distinct semantic palettes and captures both M3 Expressive themes", a
       .trim(),
   );
   expect(darkPrimary).not.toBe(lightPrimary);
-  await page.screenshot({ path: path.resolve("screenshots/dark.png") });
+  expect(await ambientBackground()).not.toBe(lightBackground);
+  await page.screenshot({ path: path.resolve("screenshots/merged-dark.png") });
 });

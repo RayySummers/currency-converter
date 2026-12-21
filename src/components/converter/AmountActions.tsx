@@ -40,7 +40,7 @@ export const AmountActions = memo(function AmountActions({
           aria-label={action.label}
           title={`${action.label} (${action.shortcut})`}
           onClick={() => onInput(action.input)}
-          className={`state-layer m3-expressive-transition flex h-10 min-w-10 items-center justify-center overflow-hidden rounded-full px-4 text-sm font-bold active:scale-[0.92] active:rounded-[14px] ${
+          className={`state-layer m3-expressive-transition flex h-10 min-w-10 items-center justify-center overflow-hidden rounded-full px-4 text-sm font-bold motion-safe:active:scale-[0.92] motion-safe:active:rounded-[14px] ${
             action.input === "swap"
               ? "bg-primary text-on-primary"
               : "bg-secondary-container text-on-secondary-container"

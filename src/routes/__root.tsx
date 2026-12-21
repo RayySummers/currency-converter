@@ -107,7 +107,7 @@ function RootDocument() {
           <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
         </head>
         <body>
-          <div className="m3-canvas h-dvh text-on-surface">
+          <div className="m3-canvas h-dvh text-on-surface motion-safe:transition-colors motion-safe:duration-200">
             <Outlet />
           </div>
           <Scripts />

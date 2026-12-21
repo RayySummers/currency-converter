@@ -19,13 +19,15 @@ const CurrencyRow = memo(function CurrencyRow({
   rowRef,
 }: CurrencyRowProps) {
   return (
+    // Selecting a row grows it into a hero card. Height, shape, color and the
+    // amount's type scale follow MiniMax's sampled expressive spring.
     <li
       ref={rowRef}
       onClick={() => onSelect(currency.code)}
       data-selected={isSelected ? "" : undefined}
-      className={`state-layer m3-expressive-transition relative flex cursor-pointer items-center gap-3 overflow-hidden px-4 motion-safe:animate-row-in ${
+      className={`state-layer relative flex cursor-pointer items-center gap-3 overflow-hidden px-4 motion-safe:animate-row-in motion-safe:transition-[height,background-color,border-radius,box-shadow] motion-safe:duration-400 motion-safe:ease-spring ${
         isSelected
-          ? "m3-elevated min-h-32 rounded-[32px] bg-primary-container py-5 text-on-primary-container"
+          ? "m3-elevated h-32 rounded-[32px] bg-primary-container py-5 text-on-primary-container"
           : "h-[76px] rounded-[24px] bg-surface-container-low text-on-surface hover:bg-surface-container-high"
       }`}
     >
@@ -70,7 +72,7 @@ const CurrencyRow = memo(function CurrencyRow({
         readOnly
         onClick={(event) => event.stopPropagation()}
         onFocus={() => onSelect(currency.code)}
-        className={`field-sizing-content max-w-[58%] min-w-0 border-none bg-transparent text-right tabular-nums outline-none placeholder:opacity-50 ${
+        className={`field-sizing-content max-w-[58%] min-w-0 border-none bg-transparent text-right tabular-nums outline-none placeholder:opacity-50 motion-safe:transition-[font-size,line-height] motion-safe:duration-400 motion-safe:ease-spring ${
           isSelected
             ? "text-[48px] leading-none font-extrabold tracking-[-0.055em] text-on-primary-container placeholder:text-on-primary-container"
             : "text-[24px] leading-tight font-bold tracking-[-0.035em] text-on-surface placeholder:text-on-surface-variant"
@@ -98,7 +100,17 @@ export function CurrencyList({
   const selectedRowRef = useRef<HTMLLIElement>(null);
 
   useEffect(() => {
-    selectedRowRef.current?.scrollIntoView({ block: "nearest" });
+    const row = selectedRowRef.current;
+    if (!row) return;
+
+    row.scrollIntoView({ block: "nearest" });
+    // Keep the growing hero row in view throughout its spring transition.
+    const observer = new ResizeObserver(() => {
+      row.scrollIntoView({ block: "nearest" });
+    });
+    observer.observe(row);
+
+    return () => observer.disconnect();
   }, [currencies.length, selectedCode]);
 
   return (

@@ -25,7 +25,7 @@ export function UndoToast({ message, onDismiss, onUndo }: UndoToastProps) {
         <button
           type="button"
           onClick={onUndo}
-          className="state-layer overflow-hidden rounded-full px-4 py-2 font-bold text-inverse-primary transition-[background-color,border-radius] hover:bg-inverse-on-surface/10"
+          className="state-layer overflow-hidden rounded-full px-4 py-2 font-bold text-inverse-primary motion-safe:transition-[background-color,border-radius] hover:bg-inverse-on-surface/10"
         >
           Undo
         </button>

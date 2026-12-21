@@ -1183,6 +1183,70 @@ test.describe("motion", () => {
     return locator.evaluate((element) => getComputedStyle(element).animationName);
   }
 
+  test("springs row growth and amount resizing with MiniMax easing", async ({
+    page,
+  }) => {
+    await gotoConverter(page);
+
+    const spring = await page.evaluate(() =>
+      getComputedStyle(document.documentElement)
+        .getPropertyValue("--ease-spring")
+        .trim(),
+    );
+    expect(spring).toMatch(/^linear\(/);
+    expect(spring).toContain("1.149");
+
+    const eurAmount = page.getByRole("textbox", { name: "EUR amount" });
+    const eurRow = eurAmount.locator("xpath=ancestor::li[1]");
+    const rowTransition = await eurRow.evaluate((element) => {
+      const style = getComputedStyle(element);
+      return {
+        properties: style.transitionProperty,
+        timing: style.transitionTimingFunction,
+      };
+    });
+    expect(rowTransition.properties).toContain("height");
+    expect(rowTransition.properties).toContain("border-radius");
+    expect(rowTransition.timing).toContain("linear(");
+    await expect(eurAmount).toHaveCSS("transition-property", "font-size, line-height");
+
+    const usdAmount = page.getByRole("textbox", { name: "USD amount" });
+    const usdRow = usdAmount.locator("xpath=ancestor::li[1]");
+    await usdAmount.focus();
+    await expect(usdRow).toHaveAttribute("data-selected", "");
+    await expect
+      .poll(() =>
+        usdRow.evaluate((element) =>
+          element.getAnimations().some(
+            (animation) =>
+              animation.effect instanceof KeyframeEffect &&
+              animation.effect
+                .getKeyframes()
+                .some((frame) => "height" in frame),
+          ),
+        ),
+      )
+      .toBe(true);
+  });
+
+  test("presses keypad keys with a quick shape and scale response", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await gotoConverter(page);
+    const key = page.getByRole("button", { name: "7", exact: true });
+    await expect(key).toHaveCSS(
+      "transition-property",
+      "border-radius, transform",
+    );
+    await expect(key).toHaveCSS("transition-duration", "0.2s");
+
+    await key.hover();
+    await page.mouse.down();
+    await expect(key).toHaveCSS("scale", "0.96");
+    await page.mouse.up();
+  });
+
   test("slides the editor sheet in and out", async ({ page }) => {
     await gotoConverter(page);
     await page.getByRole("button", { name: "Edit currencies" }).click();
@@ -1262,6 +1326,7 @@ test.describe("motion", () => {
     test.use({ reducedMotion: "reduce" });
 
     test("skips animations and closes the sheet at once", async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
       await gotoConverter(page);
       await page.getByRole("button", { name: "Edit currencies" }).click();
 
@@ -1276,6 +1341,13 @@ test.describe("motion", () => {
 
       await dialog.getByRole("button", { name: "Done" }).click();
       await expect(dialog).toHaveCount(0, { timeout: 100 });
+
+      const key = page.getByRole("button", { name: "7", exact: true });
+      await expect(key).toHaveCSS("transition-duration", "0s");
+      await key.hover();
+      await page.mouse.down();
+      await expect(key).toHaveCSS("scale", "none");
+      await page.mouse.up();
     });
   });
 });

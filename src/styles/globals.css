@@ -40,46 +40,100 @@
   --color-inverse-primary: var(--m3-inverse-primary);
   --color-scrim: var(--m3-scrim);
 
-  /* M3 Expressive emphasizes responsive, slightly overshooting motion. */
-  --ease-expressive: cubic-bezier(0.05, 0.7, 0.1, 1);
-  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
-  --ease-sheet: var(--ease-expressive);
+  /* MiniMax M4 motion: emphasized entrances, accelerating exits, and a
+     sampled 350ms spring with 15% overshoot for expressive layout changes. */
+  --ease-sheet: cubic-bezier(0.05, 0.7, 0.1, 1);
+  --ease-emphasized: cubic-bezier(0.2, 0, 0, 1);
+  --ease-emphasized-accelerate: cubic-bezier(0.3, 0, 0.8, 0.15);
+  --ease-spring: linear(
+    0,
+    0.045,
+    0.159,
+    0.313,
+    0.482,
+    0.648,
+    0.798,
+    0.923,
+    1.02,
+    1.087,
+    1.129,
+    1.148,
+    1.149,
+    1.137,
+    1.116,
+    1.092,
+    1.066,
+    1.042,
+    1.021,
+    1.004,
+    0.992,
+    0.984,
+    0.979,
+    0.978,
+    0.978,
+    0.981,
+    0.984,
+    0.988,
+    1
+  );
   --animate-fade-in: fade-in 200ms ease-out both;
-  --animate-fade-out: fade-out 160ms ease-in both;
-  --animate-sheet-in: sheet-in 420ms var(--ease-expressive) both;
-  --animate-sheet-out: sheet-out 180ms ease-in both;
-  --animate-dialog-in: dialog-in 360ms var(--ease-expressive) both;
-  --animate-dialog-out: dialog-out 150ms ease-in both;
-  --animate-rise-in: rise-in 360ms var(--ease-expressive) both;
-  --animate-row-in: row-in 360ms var(--ease-expressive) both;
-  --animate-grow-y: grow-y 280ms var(--ease-expressive) both;
+  --animate-fade-out: fade-out 180ms ease-in both;
+  --animate-sheet-in: sheet-in 360ms var(--ease-sheet) both;
+  --animate-sheet-out: sheet-out 200ms var(--ease-emphasized-accelerate) both;
+  --animate-dialog-in: dialog-in 260ms var(--ease-sheet) both;
+  --animate-dialog-out: dialog-out 160ms var(--ease-emphasized-accelerate) both;
+  --animate-rise-in: rise-in 320ms var(--ease-spring) both;
+  --animate-row-in: row-in 260ms var(--ease-sheet) both;
+  --animate-grow-y: grow-y 280ms var(--ease-sheet) both;
 
   @keyframes fade-in {
-    from { opacity: 0; }
+    from {
+      opacity: 0;
+    }
   }
   @keyframes fade-out {
-    to { opacity: 0; }
+    to {
+      opacity: 0;
+    }
   }
   @keyframes sheet-in {
-    from { transform: translateY(105%) scale(0.98); border-radius: 3rem; }
+    from {
+      transform: translateY(100%);
+    }
   }
   @keyframes sheet-out {
-    to { transform: translateY(105%); }
+    to {
+      transform: translateY(100%);
+    }
   }
   @keyframes dialog-in {
-    from { opacity: 0; transform: translateY(24px) scale(0.9); }
+    from {
+      opacity: 0;
+      transform: translateY(16px) scale(0.94);
+    }
   }
   @keyframes dialog-out {
-    to { opacity: 0; transform: translateY(8px) scale(0.96); }
+    to {
+      opacity: 0;
+      transform: scale(0.94);
+    }
   }
   @keyframes rise-in {
-    from { opacity: 0; transform: translateY(20px) scale(0.94); }
+    from {
+      opacity: 0;
+      transform: translateY(24px) scale(0.96);
+    }
   }
   @keyframes row-in {
-    from { opacity: 0; transform: translateY(-10px) scale(0.98); }
+    from {
+      opacity: 0;
+      transform: translateY(-6px);
+    }
   }
   @keyframes grow-y {
-    from { transform: scaleY(0); }
+    from {
+      transform: scaleY(0);
+    }
   }
 }
 
@@ -119,8 +173,6 @@
   --m3-scrim: #000000;
   --m3-elevation-1: 0 1px 2px rgb(27 28 25 / 8%), 0 2px 8px rgb(27 28 25 / 5%);
   --m3-elevation-2: 0 2px 4px rgb(27 28 25 / 10%), 0 12px 28px rgb(27 28 25 / 9%);
-  --m3-hero-glow: rgb(0 107 79 / 12%);
-  --m3-secondary-glow: rgb(0 104 122 / 9%);
 }
 
 [data-theme="dark"] {
@@ -159,8 +211,6 @@
   --m3-scrim: #000000;
   --m3-elevation-1: 0 1px 3px rgb(0 0 0 / 28%), 0 4px 12px rgb(0 0 0 / 18%);
   --m3-elevation-2: 0 4px 8px rgb(0 0 0 / 32%), 0 18px 40px rgb(0 0 0 / 28%);
-  --m3-hero-glow: rgb(117 219 174 / 13%);
-  --m3-secondary-glow: rgb(133 210 231 / 10%);
 }
 
 @layer base {
@@ -223,7 +273,6 @@
     content: "";
     opacity: 0;
     pointer-events: none;
-    transition: opacity 140ms var(--ease-standard);
   }
 
   .state-layer:active::after {
@@ -243,20 +292,37 @@
   }
 
   .m3-canvas {
+    /* agy's ambient wash, mapped to this app's existing M3 color roles. */
     background:
-      radial-gradient(90% 38% at 8% 0%, var(--m3-hero-glow), transparent 72%),
-      radial-gradient(65% 34% at 100% 18%, var(--m3-secondary-glow), transparent 75%),
+      radial-gradient(
+        95% 55% at 0% 0%,
+        color-mix(in srgb, var(--m3-primary-container) 32%, transparent),
+        transparent 65%
+      ),
+      radial-gradient(
+        80% 50% at 100% 100%,
+        color-mix(in srgb, var(--m3-secondary-container) 24%, transparent),
+        transparent 65%
+      ),
       var(--m3-surface);
   }
 
   .m3-expressive-transition {
-    transition:
-      background-color 220ms var(--ease-standard),
-      border-color 220ms var(--ease-standard),
-      color 220ms var(--ease-standard),
-      box-shadow 260ms var(--ease-expressive),
-      border-radius 260ms var(--ease-expressive),
-      transform 260ms var(--ease-expressive);
+    @media (prefers-reduced-motion: no-preference) {
+      transition:
+        background-color 220ms var(--ease-emphasized),
+        border-color 220ms var(--ease-emphasized),
+        color 220ms var(--ease-emphasized),
+        box-shadow 400ms var(--ease-spring),
+        border-radius 400ms var(--ease-spring),
+        transform 400ms var(--ease-spring);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .state-layer::after {
+    transition: opacity 140ms var(--ease-emphasized);
   }
 }
 
@@ -271,8 +337,7 @@
   *::before,
   *::after {
     scroll-behavior: auto !important;
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    animation: none !important;
+    transition: none !important;
   }
 }

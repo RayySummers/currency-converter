@@ -104,7 +104,7 @@ export const ActiveCurrencyList = memo(function ActiveCurrencyList({
               data-drag-handle={currency.code}
               onPointerDown={(event) => handlePointerDown(event, currency.code)}
               onKeyDown={(event) => handleHandleKeyDown(event, currency.code)}
-              className={`state-layer flex size-10 shrink-0 touch-none items-center justify-center overflow-hidden rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-primary ${
+              className={`state-layer flex size-10 shrink-0 touch-none items-center justify-center overflow-hidden rounded-full motion-safe:transition-colors focus-visible:outline-2 focus-visible:outline-primary ${
                 isDragged
                   ? "cursor-grabbing text-on-primary-container"
                   : "cursor-grab text-on-surface-variant hover:text-on-surface"
@@ -118,7 +118,7 @@ export const ActiveCurrencyList = memo(function ActiveCurrencyList({
               aria-label={`Remove ${currency.code}`}
               disabled={!canRemove}
               onClick={() => onRemove(currency.code)}
-              className="state-layer flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full text-on-surface-variant transition-colors hover:bg-error-container hover:text-on-error-container disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-on-surface-variant"
+              className="state-layer flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full text-on-surface-variant motion-safe:transition-colors hover:bg-error-container hover:text-on-error-container disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-on-surface-variant"
             >
               <span className="flex size-5 items-center justify-center rounded-full border-[1.5px] border-current">
                 <Minus size={12} strokeWidth={3} />

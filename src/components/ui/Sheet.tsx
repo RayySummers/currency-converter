@@ -24,7 +24,7 @@ export function SheetDoneButton() {
     <button
       type="button"
       onClick={closeSheet}
-      className="state-layer overflow-hidden rounded-full bg-primary-container px-5 py-2.5 text-sm font-bold text-on-primary-container transition-[background-color,border-radius,transform] duration-200 ease-expressive hover:rounded-[12px]"
+      className="state-layer overflow-hidden rounded-full bg-primary-container px-5 py-2.5 text-sm font-bold text-on-primary-container motion-safe:transition-[background-color,border-radius,transform] motion-safe:duration-200 motion-safe:ease-sheet motion-safe:hover:rounded-[12px]"
     >
       Done
     </button>
