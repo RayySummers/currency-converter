@@ -3,7 +3,10 @@
 export function registerServiceWorker() {
   if (!import.meta.env.PROD || !("serviceWorker" in navigator)) return;
 
-  navigator.serviceWorker.register("/sw.js").catch((error: unknown) => {
-    console.error("Service worker registration failed:", error);
-  });
+  const baseUrl = import.meta.env.BASE_URL;
+  navigator.serviceWorker
+    .register(`${baseUrl}sw.js`, { scope: baseUrl })
+    .catch((error: unknown) => {
+      console.error("Service worker registration failed:", error);
+    });
 }

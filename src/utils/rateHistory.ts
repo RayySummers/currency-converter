@@ -1,6 +1,7 @@
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import { useCallback, useMemo } from "react";
 import { QUERY_CACHE_MAX_AGE } from "./queryPersistence";
+import { createClientCache } from "./clientCache";
 
 export interface RateHistoryPoint {
   date: string;
@@ -158,23 +159,58 @@ export function summarizeRateHistory(points: RateHistoryPoint[]) {
   };
 }
 
-// Failures reject so React Query keeps any history it already has.
+const getCachedHistory = createClientCache<RateHistoryPoint[]>({
+  ttlMs: 1000 * 60 * 60,
+  maxEntries: 500,
+});
+
+async function loadHistory(
+  currency: string,
+  span: RateHistorySpan,
+  from: string,
+  today: string,
+): Promise<RateHistoryPoint[]> {
+  const params = new URLSearchParams({ from, quotes: currency });
+  const response = await fetch(
+    `https://api.frankfurter.dev/v2/rates?${params}`,
+    {
+      headers: {
+        Accept: "application/json",
+      },
+    },
+  );
+
+  if (!response.ok) {
+    throw new Error(`Frankfurter history request failed: ${response.status}`);
+  }
+
+  const data: FrankfurterHistoryRate[] = await response.json();
+  const points = normalizeFrankfurterHistory(data, currency);
+  return span === "5Y" ? sampleWeeklyHistory(points, today) : points;
+}
+
+// Direct requests retain the former route's normalization, daily/weekly spans,
+// cache keys and stale-value fallback. React Query persists successful entries.
 export async function fetchRateHistory(
   currency: string,
   span: RateHistorySpan,
 ): Promise<RateHistoryPoint[]> {
-  const params = new URLSearchParams({ currency, span });
-  const response = await fetch(`/api/rate-history?${params}`, {
-    headers: {
-      Accept: "application/json",
-    },
-  });
-
-  if (!response.ok) {
-    throw new Error(`Rate history request failed: ${response.status}`);
+  const historyRequest = parseRateHistoryRequest(
+    new URLSearchParams({ currency, span }),
+  );
+  if (!historyRequest) {
+    throw new Error("Expected a non-euro currency and a span of 1Y or 5Y");
   }
 
-  return await response.json();
+  const normalized = historyRequest;
+  const now = new Date();
+  const today = now.toISOString().slice(0, 10);
+  const from = getRateHistoryStart(normalized.span, now);
+
+  return getCachedHistory(
+    `${normalized.currency}:${normalized.span}:${from}`,
+    () => loadHistory(normalized.currency, normalized.span, from, today),
+  );
 }
 
 // Shared by the chart and the background preload, so both fill one cache

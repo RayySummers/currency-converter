@@ -153,29 +153,91 @@ describe("summarizeRateHistory", () => {
 describe("fetchRateHistory", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
+    vi.useRealTimers();
   });
 
-  it("asks the API route for one currency and span", async () => {
-    const points = [{ date: "2026-09-01", rate: 1.15 }];
+  it("requests Frankfurter directly and normalizes one currency's daily history", async () => {
     const fetchMock = vi.fn().mockResolvedValue({
       ok: true,
-      json: async () => points,
+      json: async () => [
+        { date: "2026-09-02", base: "EUR", quote: "USD", rate: 1.16 },
+        { date: "2026-09-01", base: "EUR", quote: "JPY", rate: 170 },
+        { date: "2026-09-01", base: "EUR", quote: "USD", rate: 1.15 },
+      ],
     });
     vi.stubGlobal("fetch", fetchMock);
 
-    await expect(fetchRateHistory("USD", "1Y")).resolves.toEqual(points);
+    await expect(fetchRateHistory("USD", "1Y")).resolves.toEqual([
+      { date: "2026-09-01", rate: 1.15 },
+      { date: "2026-09-02", rate: 1.16 },
+    ]);
+    const requestUrl = new URL(fetchMock.mock.calls[0][0]);
+    expect(requestUrl.origin).toBe("https://api.frankfurter.dev");
+    expect(requestUrl.pathname).toBe("/v2/rates");
+    expect(requestUrl.searchParams.get("quotes")).toBe("USD");
+    expect(requestUrl.searchParams.get("from")).toBe(getRateHistoryStart("1Y"));
     expect(fetchMock).toHaveBeenCalledWith(
-      "/api/rate-history?currency=USD&span=1Y",
+      requestUrl.toString(),
       expect.objectContaining({ headers: { Accept: "application/json" } }),
     );
   });
 
-  it("rejects when the API route fails", async () => {
+  it("reuses a currency and span from the client cache", async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => [
+        { date: "2026-09-01", base: "EUR", quote: "JPY", rate: 170 },
+      ],
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    await fetchRateHistory("JPY", "1Y");
+    await fetchRateHistory("JPY", "1Y");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("applies weekly sampling to five-year history", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-10-13T22:30:00Z"));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => [
+          { date: "2026-09-28", base: "EUR", quote: "KRW", rate: 1300 },
+          { date: "2026-09-30", base: "EUR", quote: "KRW", rate: 1400 },
+          { date: "2026-10-12", base: "EUR", quote: "KRW", rate: 1450 },
+        ],
+      }),
+    );
+
+    await expect(fetchRateHistory("KRW", "5Y")).resolves.toEqual([
+      { date: "2026-09-29", rate: 1300 },
+      { date: "2026-10-06", rate: 1400 },
+      { date: "2026-10-13", rate: 1450 },
+    ]);
+    const requestUrl = new URL(vi.mocked(fetch).mock.calls[0][0] as string);
+    expect(requestUrl.searchParams.get("from")).toBe("2021-10-13");
+  });
+
+  it("rejects when Frankfurter fails and no history is cached", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn().mockResolvedValue({ ok: false, status: 503 }),
     );
 
-    await expect(fetchRateHistory("USD", "1Y")).rejects.toThrow();
+    await expect(fetchRateHistory("GBP", "1Y")).rejects.toThrow(
+      "Frankfurter history request failed: 503",
+    );
+  });
+
+  it("rejects invalid currencies and spans before requesting Frankfurter", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(fetchRateHistory("EUR", "1Y")).rejects.toThrow(
+      "Expected a non-euro currency and a span of 1Y or 5Y",
+    );
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });

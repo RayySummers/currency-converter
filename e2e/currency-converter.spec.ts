@@ -1,23 +1,14 @@
 import { expect, test, type Page } from "@playwright/test";
+import {
+  FRANKFURTER_CURRENCIES_URL,
+  FRANKFURTER_HISTORY_ROUTE,
+  FRANKFURTER_RATES_URL,
+  frankfurterCurrencies,
+  frankfurterRates,
+  mockedRates,
+  toFrankfurterRates,
+} from "./frankfurter";
 
-const mockedRates = {
-  EUR: 1,
-  GBP: 0.85,
-  USD: 1.08,
-  KRW: 1440,
-  THB: 38.5,
-  ISK: 150,
-  JPY: 163,
-};
-const mockedCurrencies = [
-  { code: "EUR", name: "Euro", flag: "🇪🇺", symbol: "€" },
-  { code: "GBP", name: "British Pound", flag: "🇬🇧", symbol: "£" },
-  { code: "ISK", name: "Icelandic Króna", flag: "🇮🇸", symbol: "kr." },
-  { code: "JPY", name: "Japanese Yen", flag: "🇯🇵", symbol: "¥" },
-  { code: "KRW", name: "Korean Won", flag: "🇰🇷", symbol: "₩" },
-  { code: "THB", name: "Thai Baht", flag: "🇹🇭", symbol: "฿" },
-  { code: "USD", name: "United States Dollar", flag: "🇺🇸", symbol: "$" },
-];
 const currencyPreferencesStorageKey = "currency-app:currency-preferences:v1";
 const ratesUpdatedText = /^Updated /;
 
@@ -29,8 +20,7 @@ async function settleAnimations(page: Page) {
       document
         .getAnimations()
         .filter(
-          (animation) =>
-            animation.effect?.getTiming().iterations !== Infinity,
+          (animation) => animation.effect?.getTiming().iterations !== Infinity,
         )
         .map((animation) => animation.finished),
     ),
@@ -38,11 +28,11 @@ async function settleAnimations(page: Page) {
 }
 
 async function gotoConverter(page: Page) {
-  const exchangeRatesLoaded = page.waitForResponse((response) =>
-    response.url().includes("/api/exchange-rates"),
+  const exchangeRatesLoaded = page.waitForResponse(
+    (response) => response.url() === FRANKFURTER_RATES_URL,
   );
 
-  await page.goto("/");
+  await page.goto("./");
   await exchangeRatesLoaded;
   await expect(page.getByText(ratesUpdatedText)).toBeVisible();
   await settleAnimations(page);
@@ -53,18 +43,22 @@ test.beforeEach(async ({ page }) => {
     window.localStorage.clear();
   });
 
-  await page.route("**/api/exchange-rates**", async (route) => {
+  await page.route(FRANKFURTER_RATES_URL, async (route) => {
     await route.fulfill({
       contentType: "application/json",
-      json: mockedRates,
+      json: frankfurterRates,
     });
   });
 
-  await page.route("**/api/currencies", async (route) => {
+  await page.route(FRANKFURTER_CURRENCIES_URL, async (route) => {
     await route.fulfill({
       contentType: "application/json",
-      json: mockedCurrencies,
+      json: frankfurterCurrencies,
     });
+  });
+
+  await page.route(FRANKFURTER_HISTORY_ROUTE, async (route) => {
+    await route.fulfill({ contentType: "application/json", json: [] });
   });
 });
 
@@ -181,7 +175,9 @@ test.describe("touch tablet layout", () => {
     expect(
       (keypadBoxAfter?.y ?? 0) + (keypadBoxAfter?.height ?? 0),
     ).toBeLessThanOrEqual(600);
-    await expect(page.getByRole("button", { name: "0", exact: true })).toBeInViewport();
+    await expect(
+      page.getByRole("button", { name: "0", exact: true }),
+    ).toBeInViewport();
   });
 });
 
@@ -240,8 +236,7 @@ test("renders saved currency order from the first paint on reload", async ({
       // Records every distinct row order the page shows, starting with
       // the server-rendered HTML.
       const seenOrders: string[][] = [];
-      (window as unknown as { seenOrders: string[][] }).seenOrders =
-        seenOrders;
+      (window as unknown as { seenOrders: string[][] }).seenOrders = seenOrders;
       new MutationObserver(() => {
         const codes = Array.from(
           document.querySelectorAll<HTMLInputElement>("[data-currency-code]"),
@@ -268,18 +263,20 @@ test("renders saved currency order from the first paint on reload", async ({
 
 async function holdRefreshedRates(page: Page) {
   const refreshUrls: string[] = [];
+  let isInitialRequest = true;
   let releaseRefresh: () => void = () => {};
   const refreshCanFinish = new Promise<void>((resolve) => {
     releaseRefresh = resolve;
   });
 
-  await page.route("**/api/exchange-rates**", async (route) => {
+  await page.route(FRANKFURTER_RATES_URL, async (route) => {
     const url = route.request().url();
 
-    if (!url.includes("refresh=1")) {
+    if (isInitialRequest) {
+      isInitialRequest = false;
       await route.fulfill({
         contentType: "application/json",
-        json: mockedRates,
+        json: frankfurterRates,
       });
       return;
     }
@@ -288,11 +285,18 @@ async function holdRefreshedRates(page: Page) {
     await refreshCanFinish;
     await route.fulfill({
       contentType: "application/json",
-      json: { ...mockedRates, USD: 1.09 },
+      json: toFrankfurterRates({ ...mockedRates, USD: 1.09 }),
     });
   });
 
   return { refreshUrls, releaseRefresh };
+}
+
+async function passRefreshProtectionWindow(page: Page) {
+  await page.evaluate(() => {
+    const systemNow = Date.now;
+    Date.now = () => systemNow() + 61_000;
+  });
 }
 
 test("refreshes fresh rates in the background from the refresh button", async ({
@@ -300,6 +304,7 @@ test("refreshes fresh rates in the background from the refresh button", async ({
 }) => {
   const { refreshUrls, releaseRefresh } = await holdRefreshedRates(page);
   await gotoConverter(page);
+  await passRefreshProtectionWindow(page);
   const refreshButton = page.getByRole("button", {
     name: "Refresh exchange rates",
   });
@@ -330,6 +335,7 @@ test.describe("pull to refresh", () => {
   }) => {
     const { refreshUrls, releaseRefresh } = await holdRefreshedRates(page);
     await gotoConverter(page);
+    await passRefreshProtectionWindow(page);
 
     const client = await page.context().newCDPSession(page);
     const touch = (type: "touchStart" | "touchMove" | "touchEnd", y: number) =>
@@ -475,11 +481,17 @@ test("styles the converter shell as a unit off mobile", async ({ page }) => {
 
   await page.setViewportSize({ width: 820, height: 1180 });
   await expect(converterShell).toHaveCSS("border-top-left-radius", "40px");
-  await expect(converterShell).toHaveCSS("background-color", "rgb(251, 249, 244)");
+  await expect(converterShell).toHaveCSS(
+    "background-color",
+    "rgb(251, 249, 244)",
+  );
 
   await page.setViewportSize({ width: 1280, height: 800 });
   await expect(converterShell).toHaveCSS("border-top-left-radius", "40px");
-  await expect(converterShell).toHaveCSS("background-color", "rgb(251, 249, 244)");
+  await expect(converterShell).toHaveCSS(
+    "background-color",
+    "rgb(251, 249, 244)",
+  );
 });
 
 test("keeps the tablet keypad on the converter bottom border", async ({
@@ -562,7 +574,9 @@ test("hides the desktop amount actions while the keypad is shown", async ({
   await gotoConverter(page);
 
   await expect(page.getByLabel("Currency keypad")).toBeVisible();
-  await expect(page.getByRole("group", { name: "Amount actions" })).toBeHidden();
+  await expect(
+    page.getByRole("group", { name: "Amount actions" }),
+  ).toBeHidden();
 });
 
 test("keeps the desktop amount cursor where the input is clicked", async ({
@@ -721,9 +735,9 @@ test("floats the keyboard toggle in the bottom key row", async ({ page }) => {
     .getByRole("region", { name: "Currency amounts" })
     .boundingBox();
   expect(showBox?.width).toBeLessThan(390 / 2);
-  expect(
-    (scrollerBox?.y ?? 0) + (scrollerBox?.height ?? 0),
-  ).toBeGreaterThan((showBox?.y ?? 0) + (showBox?.height ?? 0));
+  expect((scrollerBox?.y ?? 0) + (scrollerBox?.height ?? 0)).toBeGreaterThan(
+    (showBox?.y ?? 0) + (showBox?.height ?? 0),
+  );
   expect(await topElementLabel()).toBe("Show keyboard");
 });
 
@@ -837,9 +851,12 @@ test("keeps the rates timestamp while rates load for a new currency", async ({
   const ratesCanFinish = new Promise<void>((resolve) => {
     releaseRates = resolve;
   });
-  await page.route("**/api/exchange-rates**", async (route) => {
+  await page.route(FRANKFURTER_RATES_URL, async (route) => {
     await ratesCanFinish;
-    await route.fulfill({ contentType: "application/json", json: mockedRates });
+    await route.fulfill({
+      contentType: "application/json",
+      json: frankfurterRates,
+    });
   });
 
   await page.getByRole("button", { name: "Edit currencies" }).click();
@@ -975,12 +992,11 @@ test("slides neighbouring rows aside while dragging", async ({ page }) => {
   const thbBox = (await thbRow.boundingBox())!;
   const x = krwBox.x + krwBox.width / 2;
   const dragDistance =
-    thbBox.y +
-    thbBox.height / 2 -
-    (krwRowBox.y + krwRowBox.height) +
-    4;
+    thbBox.y + thbBox.height / 2 - (krwRowBox.y + krwRowBox.height) + 4;
   const translateY = (row: typeof thbRow) =>
-    row.evaluate((element) => new DOMMatrix(getComputedStyle(element).transform).m42);
+    row.evaluate(
+      (element) => new DOMMatrix(getComputedStyle(element).transform).m42,
+    );
 
   await page.mouse.move(x, krwBox.y + krwBox.height / 2);
   await page.mouse.down();
@@ -1026,10 +1042,7 @@ test("reorders currencies with touch dragging on mobile", async ({ page }) => {
     .locator("xpath=ancestor::li[1]")
     .boundingBox())!;
   const dragDistance =
-    thbRowBox.y +
-    thbRowBox.height / 2 -
-    (krwRowBox.y + krwRowBox.height) +
-    4;
+    thbRowBox.y + thbRowBox.height / 2 - (krwRowBox.y + krwRowBox.height) + 4;
   const pointer = {
     pointerId: 1,
     pointerType: "touch",
@@ -1049,9 +1062,10 @@ test("reorders currencies with touch dragging on mobile", async ({ page }) => {
     buttons: 1,
     clientY: startY + dragDistance,
   });
-  await expect(
-    krwDragHandle.locator("xpath=ancestor::li[1]"),
-  ).toHaveAttribute("data-dragging", "");
+  await expect(krwDragHandle.locator("xpath=ancestor::li[1]")).toHaveAttribute(
+    "data-dragging",
+    "",
+  );
 
   await dialog.dispatchEvent("pointerup", {
     ...pointer,
@@ -1159,28 +1173,28 @@ test("restores cached currencies and rates on the next app load", async ({
   // A new page skips the beforeEach localStorage reset, like reopening the PWA.
   const nextPage = await context.newPage();
   const apiRequests: string[] = [];
-  for (const apiRoute of ["**/api/currencies", "**/api/exchange-rates**"]) {
+  for (const apiRoute of [FRANKFURTER_CURRENCIES_URL, FRANKFURTER_RATES_URL]) {
     await nextPage.route(apiRoute, async (route) => {
       apiRequests.push(route.request().url());
       await route.abort();
     });
   }
 
-  await nextPage.goto("/");
+  await nextPage.goto("./");
   await expect(nextPage.getByText(ratesUpdatedText)).toBeVisible();
   await expect(
     nextPage.getByRole("textbox", { name: "USD amount" }),
   ).toHaveValue("1.08");
   await nextPage.getByRole("button", { name: "Edit currencies" }).click();
-  await expect(
-    nextPage.getByRole("button", { name: "Add GBP" }),
-  ).toBeVisible();
+  await expect(nextPage.getByRole("button", { name: "Add GBP" })).toBeVisible();
   expect(apiRequests).toEqual([]);
 });
 
 test.describe("motion", () => {
   function animationName(locator: ReturnType<Page["locator"]>) {
-    return locator.evaluate((element) => getComputedStyle(element).animationName);
+    return locator.evaluate(
+      (element) => getComputedStyle(element).animationName,
+    );
   }
 
   test("springs row growth and amount resizing with MiniMax easing", async ({
@@ -1208,7 +1222,10 @@ test.describe("motion", () => {
     expect(rowTransition.properties).toContain("height");
     expect(rowTransition.properties).toContain("border-radius");
     expect(rowTransition.timing).toContain("linear(");
-    await expect(eurAmount).toHaveCSS("transition-property", "font-size, line-height");
+    await expect(eurAmount).toHaveCSS(
+      "transition-property",
+      "font-size, line-height",
+    );
 
     const usdAmount = page.getByRole("textbox", { name: "USD amount" });
     const usdRow = usdAmount.locator("xpath=ancestor::li[1]");
@@ -1217,13 +1234,15 @@ test.describe("motion", () => {
     await expect
       .poll(() =>
         usdRow.evaluate((element) =>
-          element.getAnimations().some(
-            (animation) =>
-              animation.effect instanceof KeyframeEffect &&
-              animation.effect
-                .getKeyframes()
-                .some((frame) => "height" in frame),
-          ),
+          element
+            .getAnimations()
+            .some(
+              (animation) =>
+                animation.effect instanceof KeyframeEffect &&
+                animation.effect
+                  .getKeyframes()
+                  .some((frame) => "height" in frame),
+            ),
         ),
       )
       .toBe(true);

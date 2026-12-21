@@ -1,5 +1,10 @@
 /// <reference types="vite/client" />
-import { createRootRoute, HeadContent, Outlet, Scripts } from "@tanstack/react-router";
+import {
+  createRootRoute,
+  HeadContent,
+  Outlet,
+  Scripts,
+} from "@tanstack/react-router";
 import { useEffect } from "react";
 import { QueryClient } from "@tanstack/react-query";
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
@@ -74,16 +79,16 @@ export const Route = createRootRoute({
       },
       {
         rel: "icon",
-        href: "/currency-favicon.svg",
+        href: "./currency-favicon.svg",
         type: "image/svg+xml",
       },
       {
         rel: "apple-touch-icon",
-        href: "/currency-favicon-180.png",
+        href: "./currency-favicon-180.png",
       },
       {
         rel: "manifest",
-        href: "/manifest.webmanifest",
+        href: "./manifest.webmanifest",
       },
     ],
     scripts: getAnalyticsScripts(),
@@ -107,7 +112,7 @@ function RootDocument() {
           <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
         </head>
         <body>
-          <div className="m3-canvas h-dvh text-on-surface motion-safe:transition-colors motion-safe:duration-200">
+          <div className="m3-canvas text-on-surface h-dvh motion-safe:transition-colors motion-safe:duration-200">
             <Outlet />
           </div>
           <Scripts />

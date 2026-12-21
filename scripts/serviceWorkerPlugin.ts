@@ -2,7 +2,24 @@ import { createHash } from "node:crypto";
 import type { Plugin } from "vite";
 import { generateSW } from "workbox-build";
 
-async function generateServiceWorker(outputDirectory: string, buildId: string) {
+interface ServiceWorkerPluginOptions {
+  basePath: string;
+}
+
+async function generateServiceWorker(
+  outputDirectory: string,
+  buildId: string,
+  basePath: string,
+) {
+  const publicFiles = [
+    "manifest.webmanifest",
+    "currency-favicon.svg",
+    "currency-favicon-180.png",
+    "currency-favicon-192.png",
+    "currency-favicon-512.png",
+    "currency-maskable-192.png",
+    "currency-maskable-512.png",
+  ];
   const { count, size, warnings } = await generateSW({
     globDirectory: outputDirectory,
     globPatterns: [
@@ -10,20 +27,24 @@ async function generateServiceWorker(outputDirectory: string, buildId: string) {
       // Other Open Sans subsets are cached at runtime when a page needs them.
       "assets/open-sans-latin*-wght-normal-*.woff2",
     ],
-    // The server-rendered page is the app shell. Precaching it at install
-    // lets the app open offline and instantly, even on the first relaunch.
-    additionalManifestEntries: [{ url: "/", revision: buildId }],
-    navigateFallback: "/",
-    navigateFallbackDenylist: [/^\/api\//],
+    // The prerendered SPA shell is written after the client bundle. These URLs
+    // are fetched by Workbox at installation, when the complete site is live.
+    additionalManifestEntries: [
+      basePath,
+      ...publicFiles.map((file) => `${basePath}${file}`),
+    ].map((url) => ({ url, revision: buildId })),
+    navigateFallback: basePath,
     swDest: `${outputDirectory}/sw.js`,
-    dontCacheBustURLsMatching: /^assets\//,
+    dontCacheBustURLsMatching: /(?:^|\/)assets\//,
     skipWaiting: true,
     clientsClaim: true,
     cleanupOutdatedCaches: true,
     runtimeCaching: [
       {
-        // Rates stay with the React Query cache so "Updated" stays honest.
-        urlPattern: ({ url }) => url.pathname === "/api/currencies",
+        // Rates and history remain in React Query so "Updated" stays honest.
+        urlPattern: ({ url }) =>
+          url.origin === "https://api.frankfurter.dev" &&
+          url.pathname === "/v2/currencies",
         handler: "StaleWhileRevalidate",
         options: {
           cacheName: "currencies-cache",
@@ -50,10 +71,11 @@ async function generateServiceWorker(outputDirectory: string, buildId: string) {
   );
 }
 
-// Generates the production service worker after the client build, before
-// Nitro bundles the client output as its public assets. Files from public/
-// are not in the client output yet, so icons are cached at runtime.
-export function serviceWorkerPlugin(): Plugin {
+// Runs after the client build. Public files and the SPA shell are copied or
+// prerendered later, and are explicit precache URLs above.
+export function serviceWorkerPlugin({
+  basePath,
+}: ServiceWorkerPluginOptions): Plugin {
   return {
     name: "currency-app:service-worker",
     apply: "build",
@@ -66,7 +88,7 @@ export function serviceWorkerPlugin(): Plugin {
         .update(Object.keys(bundle).sort().join("\n"))
         .digest("hex")
         .slice(0, 16);
-      await generateServiceWorker(options.dir, buildId);
+      await generateServiceWorker(options.dir, buildId, basePath);
     },
   };
 }

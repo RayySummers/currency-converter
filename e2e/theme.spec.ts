@@ -4,42 +4,26 @@ import { expect, test, type Page } from "@playwright/test";
 
 const themeStorageKey = "currency-app:theme-preference:v1";
 const themeColors = { light: "#fbf9f4", dark: "#101411" } as const;
-const mockedRates = {
-  EUR: 1,
-  GBP: 0.85,
-  USD: 1.08,
-  KRW: 1440,
-  THB: 38.5,
-  ISK: 150,
-  JPY: 163,
-};
-const mockedCurrencies = [
-  { code: "EUR", name: "Euro", flag: "🇪🇺", symbol: "€" },
-  { code: "GBP", name: "British Pound", flag: "🇬🇧", symbol: "£" },
-  { code: "ISK", name: "Icelandic Króna", flag: "🇮🇸", symbol: "kr." },
-  { code: "JPY", name: "Japanese Yen", flag: "🇯🇵", symbol: "¥" },
-  { code: "KRW", name: "Korean Won", flag: "🇰🇷", symbol: "₩" },
-  { code: "THB", name: "Thai Baht", flag: "🇹🇭", symbol: "฿" },
-  { code: "USD", name: "United States Dollar", flag: "🇺🇸", symbol: "$" },
-];
+import {
+  FRANKFURTER_CURRENCIES_URL,
+  FRANKFURTER_HISTORY_ROUTE,
+  FRANKFURTER_RATES_URL,
+  frankfurterCurrencies,
+  frankfurterRates,
+} from "./frankfurter";
 
 async function gotoConverter(page: Page) {
-  await page.goto("/");
+  await page.goto("./");
   await expect(page.getByText(/^Updated /)).toBeVisible();
   await expect(page.getByRole("textbox", { name: "EUR amount" })).toHaveValue(
     "1",
   );
 }
 
-async function expectResolvedTheme(
-  page: Page,
-  theme: "light" | "dark",
-) {
+async function expectResolvedTheme(page: Page, theme: "light" | "dark") {
   await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
   await expect
-    .poll(() =>
-      page.evaluate(() => document.documentElement.style.colorScheme),
-    )
+    .poll(() => page.evaluate(() => document.documentElement.style.colorScheme))
     .toBe(theme);
   await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute(
     "content",
@@ -50,18 +34,23 @@ async function expectResolvedTheme(
 test.beforeEach(async ({ page }) => {
   // Each Playwright test gets a fresh browser context. Do not clear storage in
   // an init script: that would also erase the saved preference on reload.
-  await page.route("**/api/exchange-rates**", (route) =>
-    route.fulfill({ contentType: "application/json", json: mockedRates }),
+  await page.route(FRANKFURTER_RATES_URL, (route) =>
+    route.fulfill({ contentType: "application/json", json: frankfurterRates }),
   );
-  await page.route("**/api/currencies", (route) =>
-    route.fulfill({ contentType: "application/json", json: mockedCurrencies }),
+  await page.route(FRANKFURTER_CURRENCIES_URL, (route) =>
+    route.fulfill({
+      contentType: "application/json",
+      json: frankfurterCurrencies,
+    }),
   );
-  await page.route("**/api/rate-history**", (route) =>
+  await page.route(FRANKFURTER_HISTORY_ROUTE, (route) =>
     route.fulfill({ contentType: "application/json", json: [] }),
   );
 });
 
-test("defaults to System and follows prefers-color-scheme", async ({ page }) => {
+test("defaults to System and follows prefers-color-scheme", async ({
+  page,
+}) => {
   await page.emulateMedia({ colorScheme: "dark" });
   await gotoConverter(page);
 
@@ -86,7 +75,9 @@ test("persists an explicit choice and only reacts to the OS in System mode", asy
   await page.getByRole("button", { name: "Light theme" }).click();
   await expectResolvedTheme(page, "light");
   await expect
-    .poll(() => page.evaluate((key) => localStorage.getItem(key), themeStorageKey))
+    .poll(() =>
+      page.evaluate((key) => localStorage.getItem(key), themeStorageKey),
+    )
     .toBe(JSON.stringify("light"));
 
   await page.emulateMedia({ colorScheme: "light" });

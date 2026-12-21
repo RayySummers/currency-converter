@@ -1,30 +1,24 @@
 import { expect, test } from "@playwright/test";
-
-const mockedRates = {
-  EUR: 1,
-  GBP: 0.85,
-  USD: 1.08,
-  KRW: 1440,
-  THB: 38.5,
-  ISK: 150,
-  JPY: 163,
-};
-const mockedCurrencies = [
-  { code: "EUR", name: "Euro", flag: "🇪🇺", symbol: "€" },
-  { code: "GBP", name: "British Pound", flag: "🇬🇧", symbol: "£" },
-  { code: "ISK", name: "Icelandic Króna", flag: "🇮🇸", symbol: "kr." },
-  { code: "JPY", name: "Japanese Yen", flag: "🇯🇵", symbol: "¥" },
-  { code: "KRW", name: "Korean Won", flag: "🇰🇷", symbol: "₩" },
-  { code: "THB", name: "Thai Baht", flag: "🇹🇭", symbol: "฿" },
-  { code: "USD", name: "United States Dollar", flag: "🇺🇸", symbol: "$" },
-];
+import {
+  FRANKFURTER_CURRENCIES_URL,
+  FRANKFURTER_HISTORY_ROUTE,
+  FRANKFURTER_RATES_URL,
+  frankfurterCurrencies,
+  frankfurterRates,
+} from "./frankfurter";
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     window.localStorage.clear();
   });
-  await page.route("**/api/currencies", (route) =>
-    route.fulfill({ contentType: "application/json", json: mockedCurrencies }),
+  await page.route(FRANKFURTER_CURRENCIES_URL, (route) =>
+    route.fulfill({
+      contentType: "application/json",
+      json: frankfurterCurrencies,
+    }),
+  );
+  await page.route(FRANKFURTER_HISTORY_ROUTE, (route) =>
+    route.fulfill({ contentType: "application/json", json: [] }),
   );
 });
 
@@ -33,16 +27,19 @@ test("converts a currency added while offline from cached rates", async ({
 }) => {
   const rateRequests: string[] = [];
   let isOffline = false;
-  await page.route("**/api/exchange-rates**", async (route) => {
+  await page.route(FRANKFURTER_RATES_URL, async (route) => {
     rateRequests.push(route.request().url());
     if (isOffline) {
       await route.abort("internetdisconnected");
       return;
     }
-    await route.fulfill({ contentType: "application/json", json: mockedRates });
+    await route.fulfill({
+      contentType: "application/json",
+      json: frankfurterRates,
+    });
   });
 
-  await page.goto("/");
+  await page.goto("./");
   await expect(page.getByText(/^Updated /)).toBeVisible();
   isOffline = true;
 
@@ -56,5 +53,5 @@ test("converts a currency added while offline from cached rates", async ({
   await expect(page.getByText(/^Updated /)).toBeVisible();
   // One request covers every currency, so editing the list needs no network.
   expect(rateRequests).toHaveLength(1);
-  expect(new URL(rateRequests[0]).searchParams.has("symbols")).toBe(false);
+  expect(new URL(rateRequests[0]).searchParams.has("quotes")).toBe(false);
 });

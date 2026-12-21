@@ -1,57 +1,159 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { fetchExchangeRates } from "./exchangeRates";
+
+async function loadFetchExchangeRates() {
+  vi.resetModules();
+  return (await import("./exchangeRates")).fetchExchangeRates;
+}
+
+function ratesResponse(rates: Record<string, number>) {
+  return Object.entries(rates).map(([quote, rate]) => ({
+    base: "EUR",
+    quote,
+    rate,
+  }));
+}
 
 describe("fetchExchangeRates", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
+    vi.useRealTimers();
   });
 
-  it("requests every rate at once so any currency converts offline later", async () => {
+  it("requests Frankfurter directly and preserves the UI exchange-rate shape", async () => {
+    const fetchExchangeRates = await loadFetchExchangeRates();
     const fetchMock = vi.fn().mockResolvedValue({
       ok: true,
-      json: async () => ({ EUR: 1, USD: 1.2 }),
+      json: async () => ratesResponse({ USD: 1.2, JPY: 180 }),
     });
     vi.stubGlobal("fetch", fetchMock);
 
     await expect(fetchExchangeRates()).resolves.toEqual({
       EUR: 1,
       USD: 1.2,
+      JPY: 180,
     });
     expect(fetchMock).toHaveBeenCalledWith(
-      "/api/exchange-rates",
+      "https://api.frankfurter.dev/v2/rates",
       expect.objectContaining({
         headers: { Accept: "application/json" },
       }),
     );
   });
 
-  it("rejects when the API route returns an error so fallbacks are not cached", async () => {
+  it("accepts the legacy Frankfurter response shape", async () => {
+    const fetchExchangeRates = await loadFetchExchangeRates();
     vi.stubGlobal(
       "fetch",
-      vi.fn().mockResolvedValue({ ok: false, status: 500, statusText: "Error" }),
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          base: "EUR",
+          date: "2026-10-13",
+          rates: { USD: 1.2 },
+        }),
+      }),
     );
 
-    await expect(fetchExchangeRates()).rejects.toThrow();
+    await expect(fetchExchangeRates()).resolves.toEqual({ EUR: 1, USD: 1.2 });
   });
 
-  it("rejects when the request fails", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("offline")));
-
-    await expect(fetchExchangeRates()).rejects.toThrow();
-  });
-
-  it("asks the API route for fresh rates and skips the HTTP cache on refresh", async () => {
+  it("reuses rates for an hour and shares concurrent requests", async () => {
+    const fetchExchangeRates = await loadFetchExchangeRates();
     const fetchMock = vi.fn().mockResolvedValue({
       ok: true,
-      json: async () => ({ EUR: 1, USD: 1.2 }),
+      json: async () => ratesResponse({ USD: 1.2 }),
     });
     vi.stubGlobal("fetch", fetchMock);
 
-    await fetchExchangeRates({ fresh: true });
+    await Promise.all([fetchExchangeRates(), fetchExchangeRates()]);
+    await expect(fetchExchangeRates()).resolves.toEqual({ EUR: 1, USD: 1.2 });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
 
-    expect(fetchMock).toHaveBeenCalledWith(
-      "/api/exchange-rates?refresh=1",
+  it("rejects when Frankfurter returns an error and no rates are cached", async () => {
+    const fetchExchangeRates = await loadFetchExchangeRates();
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValue({ ok: false, status: 500, statusText: "Error" }),
+    );
+
+    await expect(fetchExchangeRates()).rejects.toThrow(
+      "Frankfurter rates request failed: 500",
+    );
+  });
+
+  it("rejects when the request fails and no rates are cached", async () => {
+    const fetchExchangeRates = await loadFetchExchangeRates();
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("offline")));
+
+    await expect(fetchExchangeRates()).rejects.toThrow("offline");
+  });
+
+  it("keeps very recent rates for a manual refresh to protect Frankfurter", async () => {
+    const fetchExchangeRates = await loadFetchExchangeRates();
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ratesResponse({ USD: 1.2 }),
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    await fetchExchangeRates();
+    await expect(fetchExchangeRates({ fresh: true })).resolves.toEqual({
+      EUR: 1,
+      USD: 1.2,
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("reloads after the refresh protection window and skips the HTTP cache", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(0);
+    const fetchExchangeRates = await loadFetchExchangeRates();
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ratesResponse({ USD: 1.2 }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ratesResponse({ USD: 1.3 }),
+      });
+    vi.stubGlobal("fetch", fetchMock);
+
+    await fetchExchangeRates();
+    vi.setSystemTime(60_001);
+    await expect(fetchExchangeRates({ fresh: true })).resolves.toEqual({
+      EUR: 1,
+      USD: 1.3,
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock).toHaveBeenLastCalledWith(
+      "https://api.frankfurter.dev/v2/rates",
       expect.objectContaining({ cache: "no-store" }),
     );
+  });
+
+  it("serves the last good rates when a refresh fails", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(0);
+    const fetchExchangeRates = await loadFetchExchangeRates();
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ratesResponse({ USD: 1.2 }),
+      })
+      .mockRejectedValueOnce(new Error("offline"));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await fetchExchangeRates();
+    vi.setSystemTime(60_001);
+    await expect(fetchExchangeRates({ fresh: true })).resolves.toEqual({
+      EUR: 1,
+      USD: 1.2,
+    });
   });
 });

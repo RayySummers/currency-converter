@@ -1,23 +1,14 @@
 import { expect, test, type Page } from "@playwright/test";
+import {
+  FRANKFURTER_API_ROUTE,
+  FRANKFURTER_CURRENCIES_URL,
+  FRANKFURTER_HISTORY_ROUTE,
+  FRANKFURTER_RATES_URL,
+  frankfurterCurrencies,
+  frankfurterRates,
+  toFrankfurterHistory,
+} from "./frankfurter";
 
-const mockedRates = {
-  EUR: 1,
-  GBP: 0.85,
-  USD: 1.08,
-  KRW: 1440,
-  THB: 38.5,
-  ISK: 150,
-  JPY: 163,
-};
-const mockedCurrencies = [
-  { code: "EUR", name: "Euro", flag: "🇪🇺", symbol: "€" },
-  { code: "GBP", name: "British Pound", flag: "🇬🇧", symbol: "£" },
-  { code: "ISK", name: "Icelandic Króna", flag: "🇮🇸", symbol: "kr." },
-  { code: "JPY", name: "Japanese Yen", flag: "🇯🇵", symbol: "¥" },
-  { code: "KRW", name: "Korean Won", flag: "🇰🇷", symbol: "₩" },
-  { code: "THB", name: "Thai Baht", flag: "🇹🇭", symbol: "฿" },
-  { code: "USD", name: "United States Dollar", flag: "🇺🇸", symbol: "$" },
-];
 const nonEuroActiveCodes = ["ISK", "JPY", "KRW", "THB", "USD"];
 const historyCacheKey = "currency-app:query-cache:v1";
 
@@ -48,15 +39,17 @@ interface HistoryRequest {
   span: string | null;
 }
 
-// Records each history request and answers with mocked points, or with
-// a 503 while `failing` is set.
+// Records each history request and answers with Frankfurter's raw v2 rows,
+// or with a 503 while `failing` is set.
 async function mockRateHistory(page: Page) {
   const state = { failing: false, requests: [] as HistoryRequest[] };
 
-  await page.route("**/api/rate-history**", async (route) => {
+  await page.route(FRANKFURTER_HISTORY_ROUTE, async (route) => {
     const params = new URL(route.request().url()).searchParams;
-    const currency = params.get("currency");
-    state.requests.push({ currency, span: params.get("span") });
+    const currency = params.get("quotes");
+    const from = params.get("from");
+    const span = from && from <= daysAgo(366) ? "5Y" : "1Y";
+    state.requests.push({ currency, span });
 
     if (state.failing) {
       await route.fulfill({ status: 503, json: { error: "unavailable" } });
@@ -64,7 +57,10 @@ async function mockRateHistory(page: Page) {
     }
     await route.fulfill({
       contentType: "application/json",
-      json: mockedHistory[currency ?? ""] ?? [{ date: daysAgo(0), rate: 100 }],
+      json: toFrankfurterHistory(
+        currency ?? "",
+        mockedHistory[currency ?? ""] ?? [{ date: daysAgo(0), rate: 100 }],
+      ),
     });
   });
 
@@ -72,11 +68,11 @@ async function mockRateHistory(page: Page) {
 }
 
 async function gotoConverter(page: Page) {
-  const exchangeRatesLoaded = page.waitForResponse((response) =>
-    response.url().includes("/api/exchange-rates"),
+  const exchangeRatesLoaded = page.waitForResponse(
+    (response) => response.url() === FRANKFURTER_RATES_URL,
   );
 
-  await page.goto("/");
+  await page.goto("./");
   await exchangeRatesLoaded;
   await expect(page.getByText(/^Updated /)).toBeVisible();
 }
@@ -95,11 +91,14 @@ test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     window.localStorage.clear();
   });
-  await page.route("**/api/exchange-rates**", (route) =>
-    route.fulfill({ contentType: "application/json", json: mockedRates }),
+  await page.route(FRANKFURTER_RATES_URL, (route) =>
+    route.fulfill({ contentType: "application/json", json: frankfurterRates }),
   );
-  await page.route("**/api/currencies", (route) =>
-    route.fulfill({ contentType: "application/json", json: mockedCurrencies }),
+  await page.route(FRANKFURTER_CURRENCIES_URL, (route) =>
+    route.fulfill({
+      contentType: "application/json",
+      json: frankfurterCurrencies,
+    }),
   );
 });
 
@@ -190,7 +189,10 @@ test("keeps amount keys away from the converter while open", async ({
   const eurAmount = page.getByRole("textbox", { name: "EUR amount" });
   await expect(eurAmount).toHaveValue("1");
 
-  const historyButton = page.getByRole("button", { name: "Charts", exact: true });
+  const historyButton = page.getByRole("button", {
+    name: "Charts",
+    exact: true,
+  });
   await historyButton.click();
   const dialog = page.getByRole("dialog", { name: "Rate history" });
   await expect(dialog).toBeVisible();
@@ -250,12 +252,12 @@ test("shows cached history offline on the next app load", async ({
   // A new page skips the beforeEach localStorage reset, like reopening the PWA.
   const nextPage = await context.newPage();
   const apiRequests: string[] = [];
-  await nextPage.route("**/api/**", async (route) => {
+  await nextPage.route(FRANKFURTER_API_ROUTE, async (route) => {
     apiRequests.push(route.request().url());
     await route.abort();
   });
 
-  await nextPage.goto("/");
+  await nextPage.goto("./");
   await expect(nextPage.getByText(/^Updated /)).toBeVisible();
   await nextPage.getByRole("button", { name: "Charts", exact: true }).click();
   const dialog = nextPage.getByRole("dialog", { name: "Rate history" });

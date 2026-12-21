@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
-import { createServerCache } from "./serverCache";
+import { createClientCache } from "./clientCache";
 
-describe("createServerCache", () => {
+describe("createClientCache", () => {
   it("reuses a cached value until it expires", async () => {
     let now = 0;
-    const getCached = createServerCache<number>({
+    const getCached = createClientCache<number>({
       ttlMs: 1000,
       now: () => now,
     });
@@ -19,7 +19,7 @@ describe("createServerCache", () => {
   });
 
   it("shares one upstream request between concurrent callers", async () => {
-    const getCached = createServerCache<number>({ ttlMs: 1000 });
+    const getCached = createClientCache<number>({ ttlMs: 1000 });
     const load = vi.fn().mockResolvedValue(1);
 
     await expect(
@@ -30,7 +30,7 @@ describe("createServerCache", () => {
 
   it("serves the last good value when a refresh fails", async () => {
     let now = 0;
-    const getCached = createServerCache<number>({
+    const getCached = createClientCache<number>({
       ttlMs: 1000,
       now: () => now,
     });
@@ -46,7 +46,7 @@ describe("createServerCache", () => {
   });
 
   it("rejects when nothing is cached and the load fails", async () => {
-    const getCached = createServerCache<number>({ ttlMs: 1000 });
+    const getCached = createClientCache<number>({ ttlMs: 1000 });
 
     await expect(
       getCached("rates", async () => {
@@ -56,7 +56,7 @@ describe("createServerCache", () => {
   });
 
   it("evicts the oldest key beyond the entry limit", async () => {
-    const getCached = createServerCache<number>({ ttlMs: 1000, maxEntries: 1 });
+    const getCached = createClientCache<number>({ ttlMs: 1000, maxEntries: 1 });
     const load = vi.fn().mockResolvedValue(1);
 
     await getCached("a", load);
@@ -68,7 +68,7 @@ describe("createServerCache", () => {
 
   it("reloads early when the caller asks for a shorter max age", async () => {
     let now = 0;
-    const getCached = createServerCache<number>({
+    const getCached = createClientCache<number>({
       ttlMs: 1000,
       now: () => now,
     });

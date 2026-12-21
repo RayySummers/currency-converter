@@ -8,16 +8,32 @@ interface ManifestIcon {
 }
 
 const manifest = JSON.parse(
-  readFileSync(new URL("../../public/manifest.webmanifest", import.meta.url), "utf8"),
-) as { id?: string; start_url: string; icons: ManifestIcon[] };
+  readFileSync(
+    new URL("../../public/manifest.webmanifest", import.meta.url),
+    "utf8",
+  ),
+) as {
+  id?: string;
+  start_url: string;
+  scope: string;
+  icons: ManifestIcon[];
+};
 
 function getIconPurposes(icon: ManifestIcon) {
   return (icon.purpose ?? "any").split(" ");
 }
 
 describe("web app manifest", () => {
-  it("has a stable app id", () => {
-    expect(manifest.id).toBe("/");
+  it("uses manifest-relative identity, launch and scope URLs", () => {
+    expect(manifest.id).toBe("./");
+    expect(manifest.start_url).toBe("./");
+    expect(manifest.scope).toBe("./");
+  });
+
+  it("resolves every icon beside the manifest under any deployment base", () => {
+    for (const icon of manifest.icons) {
+      expect(icon.src).toMatch(/^\.\/currency-.+\.png$/);
+    }
   });
 
   it("only uses icon purposes that browsers understand", () => {
