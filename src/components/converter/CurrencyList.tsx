@@ -1,4 +1,4 @@
-import { memo, useEffect, useRef, type Ref } from "react";
+import { memo, useEffect, useLayoutEffect, useRef, type Ref } from "react";
 import type { Currency } from "~/utils/currencies";
 import { formatAmountInput } from "~/utils/format";
 
@@ -18,6 +18,22 @@ const CurrencyRow = memo(function CurrencyRow({
   onSelect,
   rowRef,
 }: CurrencyRowProps) {
+  const amountRef = useRef<HTMLInputElement>(null);
+
+  // Long amounts must never clip: shrink the amount font until it fits.
+  useLayoutEffect(() => {
+    const el = amountRef.current;
+    if (!el) return;
+    el.style.fontSize = "";
+    let size = parseFloat(getComputedStyle(el).fontSize);
+    const min = isSelected ? 22 : 14;
+    let guard = 0;
+    while (el.scrollWidth > el.clientWidth && size > min && guard++ < 60) {
+      size -= 0.5;
+      el.style.fontSize = `${size}px`;
+    }
+  }, [value, isSelected]);
+
   return (
     // Selecting a row grows it into a hero card. Height, shape, color and the
     // amount's type scale follow MiniMax's sampled expressive spring.
@@ -65,6 +81,7 @@ const CurrencyRow = memo(function CurrencyRow({
         </span>
       </span>
       <input
+        ref={amountRef}
         type="text"
         aria-label={`${currency.code} amount`}
         data-currency-code={currency.code}
@@ -74,8 +91,8 @@ const CurrencyRow = memo(function CurrencyRow({
         onFocus={() => onSelect(currency.code)}
         className={`field-sizing-content max-w-[58%] min-w-0 border-none bg-transparent text-right tabular-nums outline-none placeholder:opacity-50 motion-safe:transition-[font-size,line-height] motion-safe:duration-400 motion-safe:ease-spring ${
           isSelected
-            ? "text-[48px] leading-none font-extrabold tracking-[-0.055em] text-on-primary-container placeholder:text-on-primary-container"
-            : "text-[24px] leading-tight font-bold tracking-[-0.035em] text-on-surface placeholder:text-on-surface-variant"
+            ? "pr-[0.055em] text-[48px] leading-none font-extrabold tracking-[-0.055em] text-on-primary-container placeholder:text-on-primary-container"
+            : "pr-[0.035em] text-[24px] leading-tight font-bold tracking-[-0.035em] text-on-surface placeholder:text-on-surface-variant"
         }`}
         placeholder="0"
         inputMode="none"
