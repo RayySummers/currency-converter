@@ -5,7 +5,9 @@ export function registerServiceWorker() {
 
   const baseUrl = import.meta.env.BASE_URL;
   navigator.serviceWorker
-    .register(`${baseUrl}sw.js`, { scope: baseUrl })
+    .register(`${baseUrl}sw.js?v=${encodeURIComponent(__APP_VERSION__)}`, {
+      scope: baseUrl,
+    })
     .catch((error: unknown) => {
       console.error("Service worker registration failed:", error);
     });

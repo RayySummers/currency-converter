@@ -15,9 +15,10 @@ describe("registerServiceWorker", () => {
 
     registerServiceWorker();
 
-    expect(register).toHaveBeenCalledWith("/currency-converter/sw.js", {
-      scope: "/currency-converter/",
-    });
+    expect(register).toHaveBeenCalledWith(
+      `/currency-converter/sw.js?v=${encodeURIComponent(__APP_VERSION__)}`,
+      { scope: "/currency-converter/" },
+    );
   });
 
   it("does nothing during development", () => {

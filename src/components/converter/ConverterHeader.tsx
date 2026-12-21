@@ -30,7 +30,10 @@ export const ConverterHeader = memo(function ConverterHeader({
               Currency
             </p>
             <p className="text-[9px] leading-3 font-bold tracking-[0.2em] text-on-surface-variant uppercase">
-              Converter
+              Converter{" "}
+              <span className="normal-case tracking-normal opacity-70">
+                {__APP_VERSION__}
+              </span>
             </p>
           </div>
         </div>
