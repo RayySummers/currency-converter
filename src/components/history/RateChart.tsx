@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   CategoryScale,
   Chart,
@@ -12,6 +12,7 @@ import {
 } from "chart.js";
 import { formatRate } from "~/utils/format";
 import type { RateHistoryPoint } from "~/utils/rateHistory";
+import type { ResolvedTheme } from "~/utils/theme";
 
 // Registering only the line chart parts keeps the lazy chunk small.
 Chart.register(
@@ -24,15 +25,10 @@ Chart.register(
   Tooltip,
 );
 
-// Canvas cannot read CSS variables through Tailwind, so these mirror
-// --color-accent, --color-line and --color-muted in globals.css.
-const ACCENT = "#72cd75";
-const LINE = "#20363c";
-const MUTED = "#86a0a5";
 const LONG_RANGE_DAYS = 180;
 
 Chart.defaults.font.family =
-  '-apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto", sans-serif';
+  '"Open Sans Variable", "Open Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
 
 const dayFormat = new Intl.DateTimeFormat("en-US", {
   month: "short",
@@ -55,6 +51,26 @@ function parseDate(date: string) {
   return new Date(`${date}T00:00:00Z`);
 }
 
+function getChartColors() {
+  const styles = getComputedStyle(document.documentElement);
+  const read = (role: string) => styles.getPropertyValue(`--m3-${role}`).trim();
+  return {
+    primary: read("primary"),
+    surface: read("surface"),
+    surfaceHigh: read("surface-container-high"),
+    onSurface: read("on-surface"),
+    onSurfaceVariant: read("on-surface-variant"),
+    outlineVariant: read("outline-variant"),
+  };
+}
+
+function withAlpha(hex: string, alpha: number) {
+  const match = /^#([\da-f]{6})$/i.exec(hex);
+  if (!match) return hex;
+  const value = Number.parseInt(match[1], 16);
+  return `rgba(${(value >> 16) & 255}, ${(value >> 8) & 255}, ${value & 255}, ${alpha})`;
+}
+
 // Ranges over half a year label months; shorter ones label days.
 function isLongRange(chart: Chart) {
   const labels = chart.data.labels as string[];
@@ -71,6 +87,7 @@ function createChartConfig(): ChartConfiguration<"line", number[], string> {
   const reduceMotion = window.matchMedia(
     "(prefers-reduced-motion: reduce)",
   ).matches;
+  const colors = getChartColors();
 
   return {
     type: "line",
@@ -79,8 +96,10 @@ function createChartConfig(): ChartConfiguration<"line", number[], string> {
       datasets: [
         {
           data: [],
-          borderColor: ACCENT,
-          borderWidth: 2,
+          borderColor: colors.primary,
+          borderWidth: 3,
+          borderCapStyle: "round",
+          borderJoinStyle: "round",
           fill: "start",
           backgroundColor: ({ chart }) => {
             const { ctx, chartArea } = chart;
@@ -92,31 +111,34 @@ function createChartConfig(): ChartConfiguration<"line", number[], string> {
               0,
               chartArea.bottom,
             );
-            gradient.addColorStop(0, "rgba(114, 205, 117, 0.28)");
-            gradient.addColorStop(1, "rgba(114, 205, 117, 0)");
+            gradient.addColorStop(0, withAlpha(colors.primary, 0.28));
+            gradient.addColorStop(1, withAlpha(colors.primary, 0));
             return gradient;
           },
           pointRadius: 0,
-          pointHoverRadius: 4,
-          pointHoverBackgroundColor: ACCENT,
-          pointHoverBorderColor: "#0f1b1e",
+          pointHoverRadius: 5,
+          pointHoverBackgroundColor: colors.primary,
+          pointHoverBorderColor: colors.surface,
+          pointHoverBorderWidth: 3,
         },
       ],
     },
     options: {
       responsive: true,
       maintainAspectRatio: false,
-      animation: reduceMotion ? false : { duration: 300 },
+      animation: reduceMotion ? false : { duration: 420, easing: "easeOutQuart" },
       // Touching anywhere above a date shows its rate, not only the line.
       interaction: { mode: "index", intersect: false },
       plugins: {
         tooltip: {
           displayColors: false,
-          backgroundColor: "#15252a",
-          borderColor: LINE,
+          backgroundColor: colors.surfaceHigh,
+          borderColor: colors.outlineVariant,
           borderWidth: 1,
-          titleColor: MUTED,
-          bodyColor: "#ffffff",
+          cornerRadius: 16,
+          padding: 12,
+          titleColor: colors.onSurfaceVariant,
+          bodyColor: colors.onSurface,
           bodyFont: { weight: "bold" },
           callbacks: {
             title: ([item]) => fullDateFormat.format(parseDate(item.label)),
@@ -129,8 +151,8 @@ function createChartConfig(): ChartConfiguration<"line", number[], string> {
           grid: { display: false },
           border: { display: false },
           ticks: {
-            color: MUTED,
-            font: { size: 11 },
+            color: colors.onSurfaceVariant,
+            font: { size: 11, weight: 600 },
             maxRotation: 0,
             maxTicksLimit: 4,
             callback(value) {
@@ -143,11 +165,11 @@ function createChartConfig(): ChartConfiguration<"line", number[], string> {
         },
         y: {
           position: "right",
-          grid: { color: LINE },
+          grid: { color: withAlpha(colors.outlineVariant, 0.65) },
           border: { display: false },
           ticks: {
-            color: MUTED,
-            font: { size: 11 },
+            color: colors.onSurfaceVariant,
+            font: { size: 11, weight: 600 },
             maxTicksLimit: 5,
             callback: (value) => formatRate(Number(value)),
           },
@@ -162,11 +184,30 @@ interface RateChartProps {
   points: RateHistoryPoint[];
 }
 
-// Chart.js line chart. The chart is created once and updated in place,
-// so range and pair switches animate instead of redrawing a new canvas.
+// The chart updates in place for new data and is recreated only when the CSS
+// theme changes, keeping ordinary range and pair switches lightweight.
 export function RateChart({ label, points }: RateChartProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const chartRef = useRef<Chart<"line", number[], string>>(null);
+  const [theme, setTheme] = useState<ResolvedTheme>(() =>
+    typeof document !== "undefined" &&
+    document.documentElement.dataset.theme === "dark"
+      ? "dark"
+      : "light",
+  );
+
+  useEffect(() => {
+    const observer = new MutationObserver(() => {
+      setTheme(
+        document.documentElement.dataset.theme === "dark" ? "dark" : "light",
+      );
+    });
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-theme"],
+    });
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     const chart = new Chart(canvasRef.current!, createChartConfig());
@@ -176,7 +217,7 @@ export function RateChart({ label, points }: RateChartProps) {
       chart.destroy();
       chartRef.current = null;
     };
-  }, []);
+  }, [theme]);
 
   useEffect(() => {
     const chart = chartRef.current;
@@ -185,7 +226,7 @@ export function RateChart({ label, points }: RateChartProps) {
     chart.data.labels = points.map((point) => point.date);
     chart.data.datasets[0].data = points.map((point) => point.rate);
     chart.update();
-  }, [points]);
+  }, [points, theme]);
 
   return (
     <div className="relative h-full w-full">

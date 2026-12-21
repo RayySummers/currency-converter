@@ -19,13 +19,13 @@ export function UndoToast({ message, onDismiss, onUndo }: UndoToastProps) {
     <div className="pointer-events-none fixed inset-x-0 bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 flex justify-center px-4">
       <div
         role="status"
-        className="pointer-events-auto flex motion-safe:animate-rise-in items-center gap-4 rounded-xl border border-line bg-raised py-2 pr-2 pl-4 text-sm shadow-2xl"
+        className="m3-elevated-high pointer-events-auto flex items-center gap-4 rounded-[22px] border border-outline-variant/40 bg-inverse-surface py-2 pr-2 pl-5 text-sm text-inverse-on-surface motion-safe:animate-rise-in"
       >
         <span>{message}</span>
         <button
           type="button"
           onClick={onUndo}
-          className="rounded-lg px-3 py-1.5 font-semibold text-accent transition-colors hover:bg-raised-hover"
+          className="state-layer overflow-hidden rounded-full px-4 py-2 font-bold text-inverse-primary transition-[background-color,border-radius] hover:bg-inverse-on-surface/10"
         >
           Undo
         </button>

@@ -17,13 +17,13 @@ export const CurrencyOptionList = memo(function CurrencyOptionList({
   onAdd,
 }: CurrencyOptionListProps) {
   return (
-    <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-raised">
+    <ul className="flex flex-col gap-2">
       {currencies.map((currency) => (
         <li key={currency.code}>
           {activeCodeSet.has(currency.code) ? (
-            <div className="flex h-14 items-center gap-3 px-4 opacity-60">
+            <div className="flex h-[68px] items-center gap-3 rounded-[22px] bg-surface-container-low px-3 opacity-60">
               <CurrencyLabel currency={currency} />
-              <span className="flex items-center gap-1 text-xs font-medium text-muted">
+              <span className="flex items-center gap-1 rounded-full bg-surface-container-high px-3 py-1.5 text-xs font-bold text-on-surface-variant">
                 <Check size={14} />
                 Added
               </span>
@@ -33,14 +33,16 @@ export const CurrencyOptionList = memo(function CurrencyOptionList({
               type="button"
               aria-label={`Add ${currency.code}`}
               onClick={() => onAdd(currency.code)}
-              className="flex h-14 w-full items-center gap-3 px-4 text-left transition-colors hover:bg-raised-hover"
+              className="state-layer m3-expressive-transition flex h-[68px] w-full items-center gap-3 overflow-hidden rounded-[22px] bg-surface-container px-3 text-left hover:bg-surface-container-high active:rounded-[16px]"
             >
               <CurrencyLabel currency={currency} />
               {currency.symbol ? (
-                <span className="text-sm text-muted">{currency.symbol}</span>
+                <span className="text-sm font-semibold text-on-surface-variant">
+                  {currency.symbol}
+                </span>
               ) : null}
-              <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-accent/15 text-accent">
-                <Plus size={14} strokeWidth={2.5} />
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary-container text-on-primary-container">
+                <Plus size={17} strokeWidth={2.5} />
               </span>
             </button>
           )}

@@ -1,6 +1,7 @@
 import { memo, type Ref } from "react";
 import { ChartNoAxesCombined, RefreshCw, SlidersHorizontal } from "lucide-react";
 import { AppLogo } from "~/components/ui/AppLogo";
+import { ThemeSwitcher } from "./ThemeSwitcher";
 
 interface ConverterHeaderProps {
   editButtonRef?: Ref<HTMLButtonElement>;
@@ -20,52 +21,66 @@ export const ConverterHeader = memo(function ConverterHeader({
   onRefresh,
 }: ConverterHeaderProps) {
   return (
-    // Equal side columns keep the status centred on the header itself.
-    <header className="grid h-12 shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-2 px-3">
-      {/* The history button sits by the logo so both side columns stay
-          narrow enough to keep the status centred on phones. */}
-      <div className="flex min-w-0 items-center gap-2">
-        <AppLogo className="size-6 shrink-0" />
+    <header className="shrink-0 px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-3 sm:px-5">
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <AppLogo className="m3-elevated size-10 shrink-0 rounded-[14px]" />
+          <div className="min-w-0">
+            <p className="truncate text-[17px] leading-5 font-extrabold tracking-[-0.03em] text-on-surface">
+              Currency
+            </p>
+            <p className="text-[9px] leading-3 font-bold tracking-[0.2em] text-on-surface-variant uppercase">
+              Converter
+            </p>
+          </div>
+        </div>
+        <ThemeSwitcher />
+      </div>
+
+      <div className="relative mt-3 flex h-10 items-center justify-between gap-2">
         <button
           type="button"
           title="Rate history"
           onClick={onOpenHistory}
-          className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium text-accent transition-colors hover:bg-raised"
+          className="state-layer m3-expressive-transition inline-flex h-10 shrink-0 items-center gap-1.5 overflow-hidden rounded-full bg-secondary-container px-4 text-sm font-bold text-on-secondary-container hover:rounded-[14px]"
         >
-          <ChartNoAxesCombined size={16} />
+          <ChartNoAxesCombined size={17} strokeWidth={2.25} />
           Charts
         </button>
-      </div>
-      {/* px-8 reserves room for the refresh button on both sides, so the
-          button can hang off the text without pulling it off centre. */}
-      <div className="flex min-w-0 justify-center px-8 text-xs text-muted">
-        <div className="relative min-w-0">
-          <span className="block truncate">{status}</span>
-          <button
-            type="button"
-            aria-label="Refresh exchange rates"
-            title="Refresh exchange rates"
-            disabled={isRefreshing}
-            onClick={onRefresh}
-            className="absolute top-1/2 left-full inline-flex size-8 -translate-y-1/2 items-center justify-center rounded-lg transition-colors hover:bg-raised hover:text-white disabled:cursor-wait disabled:opacity-60"
-          >
-            <RefreshCw
-              size={14}
-              className={isRefreshing ? "animate-spin text-accent" : undefined}
-            />
-          </button>
+
+        <div className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-[11px] font-semibold text-on-surface-variant">
+          <div className="relative">
+            <span className="block max-w-32 truncate max-[359px]:max-w-20">
+              {status}
+            </span>
+            <button
+              type="button"
+              aria-label="Refresh exchange rates"
+              title="Refresh exchange rates"
+              disabled={isRefreshing}
+              onClick={onRefresh}
+              className="state-layer pointer-events-auto absolute top-1/2 left-full ml-1 inline-flex size-9 -translate-y-1/2 items-center justify-center overflow-hidden rounded-full text-primary transition-transform duration-200 ease-expressive hover:bg-surface-container-high disabled:cursor-wait disabled:opacity-50"
+            >
+              <RefreshCw
+                size={16}
+                strokeWidth={2.25}
+                className={isRefreshing ? "animate-spin text-primary" : undefined}
+              />
+            </button>
+          </div>
         </div>
+
+        <button
+          ref={editButtonRef}
+          type="button"
+          aria-label="Edit currencies"
+          onClick={onEdit}
+          className="state-layer m3-expressive-transition inline-flex h-10 shrink-0 items-center gap-1.5 overflow-hidden rounded-full bg-primary-container px-4 text-sm font-bold text-on-primary-container hover:rounded-[14px]"
+        >
+          <SlidersHorizontal size={16} strokeWidth={2.25} />
+          Edit
+        </button>
       </div>
-      <button
-        ref={editButtonRef}
-        type="button"
-        aria-label="Edit currencies"
-        onClick={onEdit}
-        className="inline-flex h-8 shrink-0 items-center gap-1.5 justify-self-end rounded-lg px-2.5 text-sm font-medium text-accent transition-colors hover:bg-raised"
-      >
-        <SlidersHorizontal size={15} />
-        Edit
-      </button>
     </header>
   );
 });

@@ -37,7 +37,7 @@ function getDefaultQuote(currencies: Currency[], base: string) {
 
 function ChartMessage({ children }: { children: ReactNode }) {
   return (
-    <div className="flex h-full flex-col items-center justify-center gap-3 text-center text-sm text-muted">
+    <div className="flex h-full flex-col items-center justify-center gap-3 text-center text-sm text-on-surface-variant">
       {children}
     </div>
   );
@@ -82,11 +82,11 @@ export function RateHistorySheet({
   if (error && !points) {
     chartContent = (
       <ChartMessage>
-        <p className="font-semibold text-white">Couldn't load rate history</p>
+        <p className="font-semibold text-on-surface">Couldn't load rate history</p>
         <button
           type="button"
           onClick={refetch}
-          className="rounded-lg bg-accent px-4 py-2 font-semibold text-ink"
+          className="state-layer overflow-hidden rounded-full bg-primary px-6 py-3 font-bold text-on-primary"
         >
           Retry
         </button>
@@ -109,8 +109,11 @@ export function RateHistorySheet({
 
   return (
     <Sheet labelledBy="rate-history-title" onClose={onClose}>
-      <div className="flex shrink-0 items-center justify-between py-2 pr-2 pl-5">
-        <h2 id="rate-history-title" className="text-base font-semibold">
+      <div className="flex shrink-0 items-center justify-between px-3 py-3 pl-6">
+        <h2
+          id="rate-history-title"
+          className="text-2xl font-extrabold tracking-[-0.035em]"
+        >
           Rate history
         </h2>
         <SheetDoneButton />
@@ -119,19 +122,19 @@ export function RateHistorySheet({
       <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-4 pb-6">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="truncate text-xl font-semibold tabular-nums">
+            <p className="truncate text-[26px] leading-9 font-extrabold tracking-[-0.035em] tabular-nums">
               {summary
                 ? `1 ${base} = ${formatRate(summary.latest)} ${quote}`
                 : `${base} to ${quote}`}
             </p>
-            <p className="h-5 text-sm text-muted tabular-nums">
+            <p className="h-5 text-sm text-on-surface-variant tabular-nums">
               {summary ? (
                 <>
                   <span
                     className={
                       summary.changePercent < 0
-                        ? "text-rose-300"
-                        : "text-accent"
+                        ? "font-bold text-error"
+                        : "font-bold text-primary"
                     }
                   >
                     {formatChangePercent(summary.changePercent)}
@@ -146,7 +149,7 @@ export function RateHistorySheet({
             aria-label="Swap currencies"
             title="Swap currencies"
             onClick={swap}
-            className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg bg-raised text-teal transition-colors hover:bg-raised-hover hover:text-white"
+            className="state-layer m3-expressive-transition inline-flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-secondary-container text-on-secondary-container active:rounded-[16px]"
           >
             <ArrowLeftRight size={16} />
           </button>
@@ -155,7 +158,7 @@ export function RateHistorySheet({
         <div
           role="group"
           aria-label="Range"
-          className="grid shrink-0 grid-cols-5 gap-1 rounded-xl border border-line bg-raised p-1"
+          className="grid shrink-0 grid-cols-5 gap-1 rounded-full bg-surface-container-high p-1.5"
         >
           {RATE_HISTORY_RANGES.map((option) => (
             <button
@@ -163,10 +166,10 @@ export function RateHistorySheet({
               type="button"
               aria-pressed={option === range}
               onClick={() => setRange(option)}
-              className={`h-8 rounded-lg text-sm font-medium transition-colors ${
+              className={`state-layer m3-expressive-transition h-10 overflow-hidden rounded-full text-sm font-bold ${
                 option === range
-                  ? "bg-accent/15 text-accent"
-                  : "text-muted hover:bg-raised-hover hover:text-white"
+                  ? "bg-primary-container text-on-primary-container"
+                  : "text-on-surface-variant hover:text-on-surface"
               }`}
             >
               {option}
@@ -174,16 +177,18 @@ export function RateHistorySheet({
           ))}
         </div>
 
-        <div className="min-h-56 flex-1">{chartContent}</div>
+        <div className="min-h-56 flex-1 rounded-[28px] bg-surface-container-lowest/45 p-2">
+          {chartContent}
+        </div>
 
-        <p className="h-4 shrink-0 text-xs text-muted tabular-nums">
+        <p className="h-4 shrink-0 text-xs text-on-surface-variant tabular-nums">
           {summary
             ? `Low ${formatRate(summary.low)} · High ${formatRate(summary.high)}`
             : null}
         </p>
 
         <section className="space-y-2">
-          <h3 className="px-1 text-xs font-semibold tracking-wide text-muted uppercase">
+          <h3 className="px-2 text-[11px] font-extrabold tracking-[0.14em] text-on-surface-variant uppercase">
             Compare with
           </h3>
           <div
@@ -197,10 +202,10 @@ export function RateHistorySheet({
                 type="button"
                 aria-pressed={currency.code === quote}
                 onClick={() => setQuote(currency.code)}
-                className={`flex h-9 items-center gap-1.5 rounded-full border px-3 text-sm font-medium transition-colors ${
+                className={`state-layer m3-expressive-transition flex h-10 items-center gap-1.5 overflow-hidden rounded-full border px-4 text-sm font-bold ${
                   currency.code === quote
-                    ? "border-accent/60 bg-accent/15 text-accent"
-                    : "border-line bg-raised text-white hover:bg-raised-hover"
+                    ? "border-primary/30 bg-primary-container text-on-primary-container"
+                    : "border-outline-variant bg-surface-container text-on-surface hover:bg-surface-container-high"
                 }`}
               >
                 <span aria-hidden="true">{currency.flag}</span>
@@ -210,7 +215,7 @@ export function RateHistorySheet({
           </div>
         </section>
 
-        <p className="text-center text-xs text-muted">
+        <p className="text-center text-xs text-on-surface-variant">
           Reference rates from Frankfurter
         </p>
       </div>

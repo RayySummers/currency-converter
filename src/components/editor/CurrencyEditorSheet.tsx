@@ -31,7 +31,7 @@ function Section({
 }) {
   return (
     <section className="space-y-2">
-      <h3 className="flex items-baseline gap-1.5 px-1 text-xs font-semibold tracking-wide text-muted uppercase">
+      <h3 className="flex items-baseline gap-1.5 px-2 text-[11px] font-extrabold tracking-[0.14em] text-on-surface-variant uppercase">
         {title}
         {count === undefined ? null : (
           <span className="font-normal tabular-nums">{count}</span>
@@ -108,15 +108,18 @@ export function CurrencyEditorSheet({
       initialFocusRef={initialFocusRef}
       onClose={onClose}
     >
-      <div className="flex shrink-0 items-center justify-between py-2 pr-2 pl-5">
-        <h2 id="currency-editor-title" className="text-base font-semibold">
+      <div className="flex shrink-0 items-center justify-between px-3 py-3 pl-6">
+        <h2
+          id="currency-editor-title"
+          className="text-2xl font-extrabold tracking-[-0.035em] text-on-surface"
+        >
           Edit currencies
         </h2>
         <SheetDoneButton />
       </div>
 
       <div className="shrink-0 px-4 pb-3">
-        <label className="flex h-10 items-center gap-2 rounded-xl border border-line bg-raised px-3 text-muted focus-within:border-accent/60">
+        <label className="m3-expressive-transition flex h-12 items-center gap-2.5 rounded-full bg-surface-container-high px-4 text-on-surface-variant focus-within:ring-2 focus-within:ring-primary">
           <Search size={16} className="shrink-0" />
           <input
             ref={searchInputRef}
@@ -126,14 +129,14 @@ export function CurrencyEditorSheet({
             onChange={(event) => setSearch(event.target.value)}
             placeholder="Search currencies"
             autoComplete="off"
-            className="min-w-0 flex-1 border-none bg-transparent text-[15px] text-white outline-none placeholder:text-muted [&::-webkit-search-cancel-button]:hidden"
+            className="min-w-0 flex-1 border-none bg-transparent text-[15px] text-on-surface outline-none placeholder:text-on-surface-variant [&::-webkit-search-cancel-button]:hidden"
           />
           {search ? (
             <button
               type="button"
               aria-label="Clear search"
               onClick={handleClearSearch}
-              className="flex size-6 items-center justify-center rounded-full text-muted hover:text-white"
+              className="state-layer flex size-8 items-center justify-center overflow-hidden rounded-full text-on-surface-variant hover:text-on-surface"
             >
               <X size={14} />
             </button>
@@ -145,7 +148,7 @@ export function CurrencyEditorSheet({
         {query ? (
           <Section title="Results" count={searchResults.length}>
             {searchResults.length === 0 ? (
-              <p className="px-1 py-6 text-center text-sm text-muted">
+              <p className="px-1 py-6 text-center text-sm text-on-surface-variant">
                 No currencies match “{search.trim()}”.
               </p>
             ) : (
@@ -165,13 +168,13 @@ export function CurrencyEditorSheet({
                 onRemove={onRemove}
                 onReorder={onReorder}
               />
-              <p id="reorder-hint" className="px-1 text-xs text-muted">
+              <p id="reorder-hint" className="px-1 text-xs text-on-surface-variant">
                 Drag the handle or use the arrow keys to reorder.
               </p>
             </Section>
             <Section title="Add currencies">
               {isLoading ? (
-                <p className="px-1 py-6 text-center text-sm text-muted">
+                <p className="px-1 py-6 text-center text-sm text-on-surface-variant">
                   Loading currencies...
                 </p>
               ) : (

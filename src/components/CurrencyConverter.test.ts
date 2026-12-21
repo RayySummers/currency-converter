@@ -95,6 +95,16 @@ describe("CurrencyConverter", () => {
     expect(markup).not.toContain("Manage currencies");
   });
 
+  it("renders a System-first light and dark theme segmented control", () => {
+    const markup = renderToStaticMarkup(createElement(CurrencyConverter));
+
+    expect(markup).toContain("aria-label=\"Color theme\"");
+    expect(markup).toContain("aria-label=\"System theme\"");
+    expect(markup).toContain("aria-label=\"Light theme\"");
+    expect(markup).toContain("aria-label=\"Dark theme\"");
+    expect(markup).toMatch(/aria-label="System theme"[^>]*aria-pressed="true"/);
+  });
+
   it("shows currency names in the converter rows", () => {
     expect(renderCurrencyList()).toContain("United States Dollar");
   });

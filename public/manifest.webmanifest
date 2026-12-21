@@ -5,8 +5,8 @@
   "description": "A Progressive Web App for currency conversion",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#0a1315",
-  "theme_color": "#0a1315",
+  "background_color": "#fbf9f4",
+  "theme_color": "#fbf9f4",
   "lang": "en",
   "scope": "/",
   "icons": [

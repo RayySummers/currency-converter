@@ -22,26 +22,43 @@ const CurrencyRow = memo(function CurrencyRow({
     <li
       ref={rowRef}
       onClick={() => onSelect(currency.code)}
-      className={`relative flex h-14 cursor-pointer items-center gap-3 px-4 transition-colors motion-safe:animate-row-in ${
+      data-selected={isSelected ? "" : undefined}
+      className={`state-layer m3-expressive-transition relative flex cursor-pointer items-center gap-3 overflow-hidden px-4 motion-safe:animate-row-in ${
         isSelected
-          ? "bg-linear-to-r from-accent/15 to-teal/5"
-          : "hover:bg-raised-hover/40"
+          ? "m3-elevated min-h-32 rounded-[32px] bg-primary-container py-5 text-on-primary-container"
+          : "h-[76px] rounded-[24px] bg-surface-container-low text-on-surface hover:bg-surface-container-high"
       }`}
     >
-      {isSelected ? (
-        <span
-          aria-hidden="true"
-          className="absolute inset-y-2 left-0 w-0.5 rounded-full bg-linear-to-b from-accent to-teal motion-safe:animate-grow-y"
-        />
-      ) : null}
-      <span aria-hidden="true" className="text-xl leading-none">
+      <span
+        aria-hidden="true"
+        className={`flex shrink-0 items-center justify-center leading-none ${
+          isSelected
+            ? "size-14 rounded-[20px] bg-surface-container-lowest/55 text-3xl"
+            : "size-12 rounded-[17px] bg-surface-container text-2xl"
+        }`}
+      >
         {currency.flag}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block text-[15px] leading-5 font-semibold">
+        {isSelected ? (
+          <span className="mb-0.5 block text-[9px] leading-3 font-extrabold tracking-[0.16em] uppercase opacity-70">
+            Base currency
+          </span>
+        ) : null}
+        <span
+          className={`block font-extrabold tracking-[-0.02em] ${
+            isSelected ? "text-lg leading-6" : "text-[16px] leading-5"
+          }`}
+        >
           {currency.code}
         </span>
-        <span className="block truncate text-xs text-muted">
+        <span
+          className={`block truncate text-xs ${
+            isSelected
+              ? "text-on-primary-container/70"
+              : "text-on-surface-variant"
+          }`}
+        >
           {currency.name}
         </span>
       </span>
@@ -53,8 +70,10 @@ const CurrencyRow = memo(function CurrencyRow({
         readOnly
         onClick={(event) => event.stopPropagation()}
         onFocus={() => onSelect(currency.code)}
-        className={`field-sizing-content min-w-36 border-none bg-transparent text-right text-lg font-medium tabular-nums outline-none placeholder:text-muted/60 ${
-          isSelected ? "text-accent" : "text-white"
+        className={`field-sizing-content max-w-[58%] min-w-0 border-none bg-transparent text-right tabular-nums outline-none placeholder:opacity-50 ${
+          isSelected
+            ? "text-[48px] leading-none font-extrabold tracking-[-0.055em] text-on-primary-container placeholder:text-on-primary-container"
+            : "text-[24px] leading-tight font-bold tracking-[-0.035em] text-on-surface placeholder:text-on-surface-variant"
         }`}
         placeholder="0"
         inputMode="none"
@@ -85,7 +104,7 @@ export function CurrencyList({
   return (
     <ul
       aria-label="Converted amounts"
-      className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-raised"
+      className="flex flex-col gap-2.5 pb-1"
     >
       {currencies.map((currency) => {
         const isSelected = currency.code === selectedCode;

@@ -6,7 +6,9 @@ import { useReorderDrag } from "~/hooks/useReorderDrag";
 import { getRowShift } from "~/utils/reorderDrag";
 import { CurrencyLabel } from "./CurrencyLabel";
 
-const ROW_CLASS = "flex h-14 items-center gap-3 pr-2 pl-1";
+const ROW_CLASS =
+  "m3-expressive-transition relative flex h-[68px] items-center gap-3 rounded-[22px] bg-surface-container pr-2 pl-2";
+const ROW_GAP = 8;
 
 interface ActiveCurrencyListProps {
   currencies: Currency[];
@@ -58,7 +60,7 @@ export const ActiveCurrencyList = memo(function ActiveCurrencyList({
 
   return (
     <ul
-      className={`divide-y divide-line overflow-hidden rounded-xl border border-line bg-raised ${
+      className={`flex flex-col gap-2 ${
         drag ? "cursor-grabbing select-none" : ""
       }`}
     >
@@ -67,7 +69,12 @@ export const ActiveCurrencyList = memo(function ActiveCurrencyList({
         // Resting rows slide aside to open the gap where the row will land.
         const shift =
           drag && !isDragged
-            ? getRowShift(index, drag.fromIndex, drag.overIndex, drag.height)
+            ? getRowShift(
+                index,
+                drag.fromIndex,
+                drag.overIndex,
+                drag.height + ROW_GAP,
+              )
             : 0;
 
         return (
@@ -84,7 +91,7 @@ export const ActiveCurrencyList = memo(function ActiveCurrencyList({
               initialCodes.has(currency.code) ? "" : "motion-safe:animate-row-in"
             } ${
               isDragged
-                ? "relative z-10 rounded-lg bg-raised-hover shadow-xl ring-1 shadow-black/50 ring-accent/50"
+                ? "m3-elevated-high relative z-10 rounded-[28px] bg-primary-container text-on-primary-container ring-2 ring-primary/50"
                 : drag
                   ? "motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-sheet"
                   : ""
@@ -97,10 +104,10 @@ export const ActiveCurrencyList = memo(function ActiveCurrencyList({
               data-drag-handle={currency.code}
               onPointerDown={(event) => handlePointerDown(event, currency.code)}
               onKeyDown={(event) => handleHandleKeyDown(event, currency.code)}
-              className={`flex size-10 shrink-0 touch-none items-center justify-center rounded-lg transition-colors focus-visible:outline-2 focus-visible:outline-accent ${
+              className={`state-layer flex size-10 shrink-0 touch-none items-center justify-center overflow-hidden rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-primary ${
                 isDragged
-                  ? "cursor-grabbing text-accent"
-                  : "cursor-grab text-muted hover:text-white"
+                  ? "cursor-grabbing text-on-primary-container"
+                  : "cursor-grab text-on-surface-variant hover:text-on-surface"
               }`}
             >
               <GripVertical size={18} />
@@ -111,7 +118,7 @@ export const ActiveCurrencyList = memo(function ActiveCurrencyList({
               aria-label={`Remove ${currency.code}`}
               disabled={!canRemove}
               onClick={() => onRemove(currency.code)}
-              className="flex size-10 shrink-0 items-center justify-center rounded-lg text-muted transition-colors hover:bg-red-500/10 hover:text-red-400 disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-muted"
+              className="state-layer flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full text-on-surface-variant transition-colors hover:bg-error-container hover:text-on-error-container disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-on-surface-variant"
             >
               <span className="flex size-5 items-center justify-center rounded-full border-[1.5px] border-current">
                 <Minus size={12} strokeWidth={3} />

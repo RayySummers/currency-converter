@@ -76,14 +76,14 @@ export function PullToRefresh({
       {/* Stays mounted so it can ease back to zero height on release. */}
       <div
         aria-hidden={pullDistance === 0}
-        className={`flex items-end justify-center gap-2 overflow-hidden text-xs text-muted ${
+        className={`flex items-end justify-center gap-2 overflow-hidden text-xs text-on-surface-variant ${
           isPulling ? "" : "motion-safe:transition-[height] motion-safe:duration-300 motion-safe:ease-sheet"
         }`}
         style={{ height: pullDistance }}
       >
         <RefreshCw
           size={16}
-          className={isReady ? "text-accent" : undefined}
+          className={isReady ? "text-primary" : undefined}
           style={{
             transform: `rotate(${(pullDistance / PULL_REFRESH_THRESHOLD) * 270}deg)`,
           }}

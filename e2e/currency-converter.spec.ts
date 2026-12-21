@@ -431,13 +431,18 @@ test("centers the rates status in the header", async ({ page }) => {
   expect(Math.abs(statusCenter - headerCenter)).toBeLessThan(1);
 });
 
-test("takes its accent colors from the logo", async ({ page }) => {
+test("uses the Material 3 primary container roles in both themes", async ({
+  page,
+}) => {
   await gotoConverter(page);
+  const editButton = page.getByRole("button", { name: "Edit currencies" });
 
-  // Logo gradient runs from #72cd75 to #077d99.
-  await expect(
-    page.getByRole("button", { name: "Edit currencies" }),
-  ).toHaveCSS("color", "rgb(114, 205, 117)");
+  await expect(editButton).toHaveCSS("background-color", "rgb(145, 246, 203)");
+  await expect(editButton).toHaveCSS("color", "rgb(0, 33, 23)");
+
+  await page.getByRole("button", { name: "Dark theme" }).click();
+  await expect(editButton).toHaveCSS("background-color", "rgb(0, 81, 58)");
+  await expect(editButton).toHaveCSS("color", "rgb(147, 247, 204)");
 });
 
 test("centers the converter on tablet portrait viewports", async ({ page }) => {
@@ -469,12 +474,12 @@ test("styles the converter shell as a unit off mobile", async ({ page }) => {
   );
 
   await page.setViewportSize({ width: 820, height: 1180 });
-  await expect(converterShell).toHaveCSS("border-top-left-radius", "16px");
-  await expect(converterShell).toHaveCSS("background-color", "rgb(15, 27, 30)");
+  await expect(converterShell).toHaveCSS("border-top-left-radius", "40px");
+  await expect(converterShell).toHaveCSS("background-color", "rgb(251, 249, 244)");
 
   await page.setViewportSize({ width: 1280, height: 800 });
-  await expect(converterShell).toHaveCSS("border-top-left-radius", "16px");
-  await expect(converterShell).toHaveCSS("background-color", "rgb(15, 27, 30)");
+  await expect(converterShell).toHaveCSS("border-top-left-radius", "40px");
+  await expect(converterShell).toHaveCSS("background-color", "rgb(251, 249, 244)");
 });
 
 test("keeps the tablet keypad on the converter bottom border", async ({
@@ -486,8 +491,8 @@ test("keeps the tablet keypad on the converter bottom border", async ({
   const converterShell = page.getByRole("main");
   const keypad = page.getByLabel("Currency keypad");
   await expect(keypad).toBeVisible();
-  await expect(keypad).toHaveCSS("border-bottom-left-radius", "16px");
-  await expect(keypad).toHaveCSS("border-bottom-right-radius", "16px");
+  await expect(keypad).toHaveCSS("border-bottom-left-radius", "40px");
+  await expect(keypad).toHaveCSS("border-bottom-right-radius", "40px");
 
   const shellBox = await converterShell.boundingBox();
   const keypadBox = await keypad.boundingBox();
@@ -958,6 +963,7 @@ test("slides neighbouring rows aside while dragging", async ({ page }) => {
   await openEditorWithSavedOrder(page);
 
   const krwHandle = page.getByRole("button", { name: "Drag KRW to reorder" });
+  const krwRow = krwHandle.locator("xpath=ancestor::li[1]");
   const thbRow = page
     .getByRole("button", { name: "Drag THB to reorder" })
     .locator("xpath=ancestor::li[1]");
@@ -965,20 +971,27 @@ test("slides neighbouring rows aside while dragging", async ({ page }) => {
     .getByRole("button", { name: "Drag USD to reorder" })
     .locator("xpath=ancestor::li[1]");
   const krwBox = (await krwHandle.boundingBox())!;
+  const krwRowBox = (await krwRow.boundingBox())!;
   const thbBox = (await thbRow.boundingBox())!;
   const x = krwBox.x + krwBox.width / 2;
+  const dragDistance =
+    thbBox.y +
+    thbBox.height / 2 -
+    (krwRowBox.y + krwRowBox.height) +
+    4;
   const translateY = (row: typeof thbRow) =>
     row.evaluate((element) => new DOMMatrix(getComputedStyle(element).transform).m42);
 
   await page.mouse.move(x, krwBox.y + krwBox.height / 2);
   await page.mouse.down();
-  // Just past THB's middle: THB slides up into KRW's old slot, USD stays.
-  await page.mouse.move(x, krwBox.y + krwBox.height / 2 + thbBox.height * 0.6, {
+  // Just past THB's middle: THB slides into KRW's old slot, including the
+  // expressive card gap, while USD stays in place.
+  await page.mouse.move(x, krwBox.y + krwBox.height / 2 + dragDistance, {
     steps: 6,
   });
   await settleAnimations(page);
 
-  expect(await translateY(thbRow)).toBeCloseTo(-thbBox.height, 0);
+  expect(await translateY(thbRow)).toBeCloseTo(krwRowBox.y - thbBox.y, 0);
   expect(await translateY(usdRow)).toBe(0);
 
   // Moving back over the original slot puts THB back.
@@ -1005,10 +1018,18 @@ test("reorders currencies with touch dragging on mobile", async ({ page }) => {
     name: "Drag KRW to reorder",
   });
   const krwBox = (await krwDragHandle.boundingBox())!;
+  const krwRowBox = (await krwDragHandle
+    .locator("xpath=ancestor::li[1]")
+    .boundingBox())!;
   const thbRowBox = (await page
     .getByRole("button", { name: "Drag THB to reorder" })
     .locator("xpath=ancestor::li[1]")
     .boundingBox())!;
+  const dragDistance =
+    thbRowBox.y +
+    thbRowBox.height / 2 -
+    (krwRowBox.y + krwRowBox.height) +
+    4;
   const pointer = {
     pointerId: 1,
     pointerType: "touch",
@@ -1026,7 +1047,7 @@ test("reorders currencies with touch dragging on mobile", async ({ page }) => {
   await dialog.dispatchEvent("pointermove", {
     ...pointer,
     buttons: 1,
-    clientY: startY + thbRowBox.height * 0.6,
+    clientY: startY + dragDistance,
   });
   await expect(
     krwDragHandle.locator("xpath=ancestor::li[1]"),
@@ -1036,7 +1057,7 @@ test("reorders currencies with touch dragging on mobile", async ({ page }) => {
     ...pointer,
     button: 0,
     buttons: 0,
-    clientY: startY + thbRowBox.height * 0.6,
+    clientY: startY + dragDistance,
   });
 
   await expect

@@ -58,12 +58,14 @@ export function CurrencyConverter() {
   if (rates.error && !rates.rates) {
     return (
       <div className="flex min-h-dvh flex-col items-center justify-center gap-3 p-6 text-center">
-        <p className="text-base font-semibold">Couldn't load exchange rates</p>
-        <p className="text-sm text-muted">{rates.error.message}</p>
+        <p className="text-xl font-extrabold tracking-[-0.03em]">
+          Couldn't load exchange rates
+        </p>
+        <p className="text-sm text-on-surface-variant">{rates.error.message}</p>
         <button
           type="button"
           onClick={() => rates.refetch()}
-          className="mt-2 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-ink"
+          className="state-layer mt-2 overflow-hidden rounded-full bg-primary px-6 py-3 text-sm font-bold text-on-primary"
         >
           Retry
         </button>
@@ -75,7 +77,7 @@ export function CurrencyConverter() {
     <div className="flex h-dvh flex-col overflow-hidden md:p-6 lg:p-8">
       <main
         aria-label="Currency converter"
-        className="flex min-h-0 flex-1 flex-col md:mx-auto md:w-full md:max-w-md md:rounded-2xl md:bg-surface md:ring-1 md:ring-line"
+        className="m3-expressive-transition flex min-h-0 flex-1 flex-col md:shadow-[var(--m3-elevation-2)] md:mx-auto md:w-full md:max-w-md md:overflow-hidden md:rounded-[40px] md:bg-surface md:ring-1 md:ring-outline-variant/50"
       >
         <ConverterHeader
           isRefreshing={rates.isRefreshing}

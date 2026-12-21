@@ -24,7 +24,7 @@ export function SheetDoneButton() {
     <button
       type="button"
       onClick={closeSheet}
-      className="rounded-lg px-3 py-2 text-sm font-semibold text-accent transition-colors hover:bg-raised"
+      className="state-layer overflow-hidden rounded-full bg-primary-container px-5 py-2.5 text-sm font-bold text-on-primary-container transition-[background-color,border-radius,transform] duration-200 ease-expressive hover:rounded-[12px]"
     >
       Done
     </button>
@@ -74,7 +74,7 @@ export function Sheet({
         <div
           aria-hidden="true"
           onClick={requestClose}
-          className={`absolute inset-0 bg-black/60 backdrop-blur-[2px] ${
+          className={`absolute inset-0 bg-scrim/60 backdrop-blur-[3px] ${
             isClosing ? "motion-safe:animate-fade-out" : "motion-safe:animate-fade-in"
           }`}
         />
@@ -87,7 +87,7 @@ export function Sheet({
           data-closing={isClosing ? "" : undefined}
           tabIndex={-1}
           onAnimationEnd={handleAnimationEnd}
-          className={`relative flex h-[88dvh] w-full flex-col overflow-hidden rounded-t-2xl border border-line bg-surface shadow-2xl outline-none md:h-[min(80dvh,44rem)] md:max-w-md md:rounded-2xl ${
+          className={`m3-elevated-high relative flex h-[88dvh] w-full flex-col overflow-hidden rounded-t-[36px] border border-outline-variant/60 bg-surface-container-low text-on-surface outline-none md:h-[min(80dvh,44rem)] md:max-w-md md:rounded-[40px] ${
             isClosing
               ? "motion-safe:animate-sheet-out md:motion-safe:animate-dialog-out"
               : "motion-safe:animate-sheet-in md:motion-safe:animate-dialog-in"
@@ -95,7 +95,7 @@ export function Sheet({
         >
           <div
             aria-hidden="true"
-            className="mx-auto mt-2 h-1 w-9 shrink-0 rounded-full bg-line md:hidden"
+            className="mx-auto mt-2.5 h-1.5 w-12 shrink-0 rounded-full bg-outline-variant md:hidden"
           />
           {children}
         </div>

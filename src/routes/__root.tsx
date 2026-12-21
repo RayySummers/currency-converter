@@ -12,6 +12,7 @@ import {
   shouldPersistQuery,
 } from "~/utils/queryPersistence";
 import { registerServiceWorker } from "~/utils/serviceWorker";
+import { THEME_COLORS, THEME_INIT_SCRIPT } from "~/utils/theme";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -62,7 +63,7 @@ export const Route = createRootRoute({
       },
       {
         name: "theme-color",
-        content: "#0a1315",
+        content: THEME_COLORS.light,
       },
       { title: "Currency Converter PWA" },
     ],
@@ -100,12 +101,13 @@ function RootDocument() {
       client={queryClient}
       persistOptions={persistOptions}
     >
-      <html>
+      <html suppressHydrationWarning>
         <head>
           <HeadContent />
+          <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
         </head>
         <body>
-          <div className="h-dvh bg-canvas bg-[radial-gradient(120%_50%_at_0%_0%,--alpha(var(--color-teal)/14%),transparent_70%)] text-white">
+          <div className="m3-canvas h-dvh text-on-surface">
             <Outlet />
           </div>
           <Scripts />

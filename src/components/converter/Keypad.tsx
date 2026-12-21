@@ -38,17 +38,20 @@ const KEYS: KeypadKey[] = [
 ];
 
 const KEY_TONES = {
-  digit: "bg-raised text-xl text-white hover:bg-raised-hover",
-  action: "bg-raised/60 text-lg text-teal hover:bg-raised-hover hover:text-white",
-  accent: "bg-linear-to-br from-accent to-teal text-ink hover:brightness-110",
+  digit:
+    "bg-surface-container-high text-[22px] text-on-surface hover:bg-surface-container-highest",
+  action:
+    "bg-secondary-container text-lg text-on-secondary-container hover:bg-secondary hover:text-on-secondary",
+  accent:
+    "m3-elevated bg-primary text-on-primary hover:bg-primary-container hover:text-on-primary-container",
 };
 
 const KEY_BASE =
-  "flex h-12 items-center justify-center rounded-xl font-medium transition-colors active:scale-[0.97]";
+  "state-layer m3-expressive-transition flex h-[52px] items-center justify-center overflow-hidden rounded-[20px] font-bold active:scale-[0.94] active:rounded-full";
 
 // Shared by the keys and the toggle overlay so both grids line up exactly.
 const KEYPAD_PADDING =
-  "px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]";
+  "px-3 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))]";
 const KEYPAD_GRID = "mx-auto grid max-w-sm grid-cols-4 gap-2";
 
 interface KeypadProps {
@@ -67,7 +70,7 @@ export const Keypad = memo(function Keypad({ onInput }: KeypadProps) {
     <div
       role="group"
       aria-label="Currency keypad"
-      className="relative shrink-0 touch-none md:mt-auto md:rounded-b-2xl lg:hidden [@media(any-pointer:coarse)]:block"
+      className="relative shrink-0 touch-none md:mt-auto md:rounded-b-[40px] lg:hidden [@media(any-pointer:coarse)]:block"
     >
       {/* Keys stay mounted so the grid row can ease between full and zero
           height. inert keeps collapsed keys out of focus and the a11y tree. */}
@@ -76,12 +79,14 @@ export const Keypad = memo(function Keypad({ onInput }: KeypadProps) {
         data-keypad-keys=""
         aria-hidden={isCollapsed}
         inert={isCollapsed}
-        className={`grid motion-safe:transition-[grid-template-rows,opacity] motion-safe:duration-300 motion-safe:ease-sheet ${
+        className={`grid motion-safe:transition-[grid-template-rows,opacity] motion-safe:duration-400 motion-safe:ease-expressive ${
           isCollapsed ? "grid-rows-[0fr] opacity-0" : "grid-rows-[1fr]"
         }`}
       >
         <div className="min-h-0 overflow-hidden">
-          <div className={`${KEYPAD_PADDING} border-t border-line bg-surface md:rounded-b-2xl`}>
+          <div
+            className={`${KEYPAD_PADDING} border-t border-outline-variant/60 bg-surface-container-low md:rounded-b-[40px]`}
+          >
             <div className={KEYPAD_GRID}>
               {KEYS.map((key) => (
                 <button
@@ -111,11 +116,11 @@ export const Keypad = memo(function Keypad({ onInput }: KeypadProps) {
             aria-expanded={!isCollapsed}
             title={toggleLabel}
             onClick={handleToggle}
-            className={`${KEY_BASE} pointer-events-auto col-start-4 bg-raised text-lg text-teal shadow-lg shadow-black/40 hover:bg-raised-hover hover:text-white`}
+            className={`${KEY_BASE} m3-elevated-high pointer-events-auto col-start-4 bg-tertiary-container text-lg text-on-tertiary-container`}
           >
             <ChevronDown
               size={20}
-              className={`motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-sheet ${
+              className={`motion-safe:transition-transform motion-safe:duration-400 motion-safe:ease-expressive ${
                 isCollapsed ? "rotate-180" : ""
               }`}
             />

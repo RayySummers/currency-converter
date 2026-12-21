@@ -31,7 +31,7 @@ export const AmountActions = memo(function AmountActions({
     <div
       role="group"
       aria-label="Amount actions"
-      className="hidden shrink-0 justify-end gap-2 border-t border-line px-3 py-2 lg:flex [@media(any-pointer:coarse)]:hidden"
+      className="hidden shrink-0 justify-end gap-2 border-t border-outline-variant/60 bg-surface-container-low px-4 py-3 lg:flex [@media(any-pointer:coarse)]:hidden"
     >
       {ACTIONS.map((action) => (
         <button
@@ -40,7 +40,11 @@ export const AmountActions = memo(function AmountActions({
           aria-label={action.label}
           title={`${action.label} (${action.shortcut})`}
           onClick={() => onInput(action.input)}
-          className="flex h-9 min-w-9 items-center justify-center rounded-lg bg-raised/60 px-3 text-sm font-medium text-teal transition-colors hover:bg-raised-hover hover:text-white"
+          className={`state-layer m3-expressive-transition flex h-10 min-w-10 items-center justify-center overflow-hidden rounded-full px-4 text-sm font-bold active:scale-[0.92] active:rounded-[14px] ${
+            action.input === "swap"
+              ? "bg-primary text-on-primary"
+              : "bg-secondary-container text-on-secondary-container"
+          }`}
         >
           {action.content}
         </button>
